@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STM32 DAQ — Control Interface</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Variables ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #080c10;
+  --surface:   #0c1219;
+  --panel:     #101820;
+  --raised:    #141f2b;
+  --border:    #1a2d3f;
+  --border-hi: #1f3a52;
+  --accent:    #00c8e8;
+  --accent-dim:#006e80;
+  --green:     #00e090;
+  --green-dim: #004d35;
+  --red:       #ff4757;
+  --red-dim:   #4d0011;
+  --amber:     #ffb300;
+  --text:      #b8ccd8;
+  --text-hi:   #ddeeff;
+  --text-dim:  #4a6070;
+  --mono:      'JetBrains Mono', 'Courier New', monospace;
+  --sans:      'Inter', sans-serif;
+  --radius:    6px;
+  --transition: 0.18s ease;
+}
+
+html, body {
+  height: 100%; background: var(--bg); color: var(--text);
+  font-family: var(--sans); font-size: 13px; line-height: 1.5;
+  overflow: hidden;
+}
+
+/* ── Layout Shell ──────────────────────────────────────────── */
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* ── Topbar ────────────────────────────────────────────────── */
+#topbar {
+  display: flex; align-items: center; gap: 0;
+  height: 48px; min-height: 48px;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 0 16px; user-select: none;
+}
+#topbar .logo {
+  font-family: var(--mono); font-weight: 700; font-size: 13px;
+  letter-spacing: 0.12em; color: var(--accent); margin-right: 32px;
+  text-transform: uppercase;
+}
+#topbar .logo span { color: var(--text-dim); font-weight: 400; }
+
+.nav-tabs { display: flex; gap: 2px; flex: 1; }
+.nav-tab {
+  font-family: var(--mono); font-size: 11px; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 0 18px; height: 48px; border: none; background: none;
+  color: var(--text-dim); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color var(--transition), border-color var(--transition);
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Status pill */
+#conn-status {
+  display: flex; align-items: center; gap: 8px; margin-left: auto;
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+}
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--text-dim); transition: background 0.3s;
+}
+.status-dot.connected { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.collecting {
+  background: var(--amber);
+  animation: pulse-dot 1s ease-in-out infinite;
+}
+@keyframes pulse-dot {
+  0%,100% { box-shadow: 0 0 4px var(--amber); }
+  50%      { box-shadow: 0 0 10px var(--amber); }
+}
+
+/* ── Page container ────────────────────────────────────────── */
+#pages { flex: 1; overflow: hidden; position: relative; }
+.page { display: none; height: 100%; overflow-y: auto; padding: 20px 24px; }
+.page.active { display: block; }
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+
+/* ── Status bar ────────────────────────────────────────────── */
+#statusbar {
+  height: 26px; min-height: 26px;
+  display: flex; align-items: center; gap: 16px;
+  padding: 0 16px;
+  background: var(--surface); border-top: 1px solid var(--border);
+  font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+}
+#statusbar .msg { flex: 1; }
+#statusbar .msg.ok  { color: var(--green); }
+#statusbar .msg.err { color: var(--red); }
+#statusbar .msg.info{ color: var(--accent); }
+
+/* ── Common components ─────────────────────────────────────── */
+.card {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 16px;
+}
+.card-title {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+  margin-bottom: 14px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+label {
+  display: block; font-family: var(--mono); font-size: 10px;
+  color: var(--text-dim); letter-spacing: 0.06em; margin-bottom: 4px;
+}
+input[type="text"], input[type="number"] {
+  width: 100%; padding: 7px 10px;
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text-hi);
+  font-family: var(--mono); font-size: 12px;
+  outline: none; transition: border-color var(--transition);
+}
+input:focus { border-color: var(--accent); }
+
+button {
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 8px 18px; border: none; border-radius: 4px;
+  cursor: pointer; transition: all var(--transition);
+}
+.btn-primary {
+  background: var(--accent); color: var(--bg);
+}
+.btn-primary:hover { filter: brightness(1.15); }
+
+.btn-ghost {
+  background: transparent; color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+.btn-success { background: var(--green); color: var(--bg); }
+.btn-success:hover { filter: brightness(1.1); }
+
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger:hover { filter: brightness(1.1); }
+
+.btn-warn { background: var(--amber); color: var(--bg); }
+
+.btn-full { width: 100%; padding: 10px; font-size: 12px; }
+
+.row { display: flex; gap: 12px; align-items: flex-start; }
+.col { flex: 1; }
+.mt { margin-top: 14px; }
+.mb { margin-bottom: 14px; }
+.gap { gap: 14px; }
+
+/* ── Section accordion ─────────────────────────────────────── */
+.accordion { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+.accordion-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; background: var(--raised); cursor: pointer;
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--text);
+  user-select: none; transition: background var(--transition);
+}
+.accordion-header:hover { background: var(--border); }
+.accordion-header .chevron {
+  font-size: 10px; color: var(--text-dim);
+  transition: transform var(--transition);
+}
+.accordion-body { display: none; padding: 14px; background: var(--panel); }
+.accordion.open .accordion-body { display: block; }
+.accordion.open .chevron { transform: rotate(180deg); }
+
+/* ── Dashboard page ────────────────────────────────────────── */
+#page-dashboard { max-width: 860px; }
+.hero-title {
+  font-family: var(--mono); font-size: 22px; font-weight: 700;
+  color: var(--text-hi); letter-spacing: 0.06em; margin-bottom: 4px;
+}
+.hero-sub {
+  font-family: var(--mono); font-size: 11px; color: var(--text-dim);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 24px;
+}
+.stat-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  margin-bottom: 20px;
+}
+.stat {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 12px 14px;
+}
+.stat-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
+.stat-value { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text-hi); }
+.stat-value.green { color: var(--green); }
+.stat-value.red   { color: var(--red); }
+.stat-value.amber { color: var(--amber); }
+.stat-value.cyan  { color: var(--accent); }
+
+.conn-row { display: flex; gap: 10px; align-items: flex-end; }
+.conn-row input { flex: 1; }
+
+/* ── Results page ──────────────────────────────────────────── */
+#page-results .result-tabs { display: flex; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+.result-tab {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 8px 16px; border: none; background: none;
+  color: var(--text-dim); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color var(--transition), border-color var(--transition);
+}
+.result-tab:hover { color: var(--text); }
+.result-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.result-panel { display: none; }
+.result-panel.active { display: block; }
+
+.plot-container { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; }
+.plot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+/* ── I2C Table ─────────────────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+table {
+  width: 100%; border-collapse: collapse;
+  font-family: var(--mono); font-size: 11px;
+}
+thead th {
+  text-align: left; padding: 8px 12px;
+  background: var(--raised); color: var(--text-dim);
+  font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+tbody tr { border-bottom: 1px solid var(--border); transition: background var(--transition); }
+tbody tr:hover { background: var(--raised); }
+tbody td { padding: 6px 12px; color: var(--text); }
+tbody td.hex  { color: var(--accent); }
+tbody td.dec  { color: var(--text-hi); }
+tbody td.time { color: var(--text-dim); }
+
+/* ── Controls bar in results ───────────────────────────────── */
+.results-controls {
+  display: flex; gap: 10px; align-items: center;
+  padding: 10px 0 14px;
+}
+#btn-collect {
+  min-width: 160px;
+  background: var(--green); color: var(--bg);
+}
+#btn-collect.running {
+  background: var(--red);
+  animation: border-pulse 1.2s ease-in-out infinite;
+}
+@keyframes border-pulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(255,71,87,0.3); }
+  50%      { box-shadow: 0 0 0 6px rgba(255,71,87,0); }
+}
+
+/* ── Notification toast ────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 36px; right: 20px;
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px 16px;
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none; z-index: 999;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+#toast.ok  { border-color: var(--green);  color: var(--green); }
+#toast.err { border-color: var(--red);    color: var(--red); }
+#toast.info{ border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── Topbar ──────────────────────────────────────────── -->
+  <div id="topbar">
+    <div class="logo">STM32<span>—DAQ</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-page="dashboard">Dashboard</button>
+      <button class="nav-tab" data-page="output">Output Config</button>
+      <button class="nav-tab" data-page="input">Input Config</button>
+      <button class="nav-tab" data-page="results">Results</button>
+    </div>
+    <div id="conn-status">
+      <div class="status-dot" id="dot"></div>
+      <span id="conn-label">DISCONNECTED</span>
+    </div>
+  </div>
+
+  <!-- ── Pages ───────────────────────────────────────────── -->
+  <div id="pages">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="hero-title">STM32 DAQ Control Interface</div>
+      <div class="hero-sub">Data Acquisition · Output Control · Real-Time Plotting</div>
+
+      <div class="stat-bar">
+        <div class="stat">
+          <div class="stat-label">Connection</div>
+          <div class="stat-value red" id="s-conn">OFFLINE</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">ADC Rate</div>
+          <div class="stat-value cyan" id="s-adc">— Hz</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">DI Rate</div>
+          <div class="stat-value cyan" id="s-di">— Hz</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Collection</div>
+          <div class="stat-value" id="s-coll">IDLE</div>
+        </div>
+      </div>
+
+      <div class="card mb">
+        <div class="card-title">Serial Connection</div>
+        <div class="conn-row">
+          <div class="col">
+            <label>Port</label>
+            <input type="text" id="port-input" value="COM3" placeholder="COM3 or /dev/ttyUSB0">
+          </div>
+          <div class="col">
+            <label>Baud Rate</label>
+            <input type="number" id="baud-input" value="115200">
+          </div>
+          <button class="btn-primary" id="btn-connect" onclick="connectSerial()">Connect</button>
+          <button class="btn-ghost" onclick="disconnectSerial()">Disconnect</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Guide</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
+          <div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">① CONNECT</div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Enter the COM port and click Connect to establish the serial link to the STM32.</div>
+          </div>
+          <div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">② CONFIGURE</div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Use Output Config to set PWM, DAC, DIO and I2C settings. Use Input Config for buffer sizes and sample rates.</div>
+          </div>
+          <div>
+            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">③ COLLECT</div>
+            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Go to Results, click Start to collect. Use Refresh to update the plots after stopping.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTPUT CONFIG -->
+    <div class="page" id="page-output">
+
+      <!-- Digital Outputs -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          Digital Outputs (DIO 1–8) <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-4">
+            <div><label>DIO 1</label><input type="number" id="di1" value="0" min="0" max="1"></div>
+            <div><label>DIO 2</label><input type="number" id="di2" value="0" min="0" max="1"></div>
+            <div><label>DIO 3</label><input type="number" id="di3" value="0" min="0" max="1"></div>
+            <div><label>DIO 4</label><input type="number" id="di4" value="0" min="0" max="1"></div>
+            <div><label>DIO 5</label><input type="number" id="di5" value="0" min="0" max="1"></div>
+            <div><label>DIO 6</label><input type="number" id="di6" value="0" min="0" max="1"></div>
+            <div><label>DIO 7</label><input type="number" id="di7" value="0" min="0" max="1"></div>
+            <div><label>DIO 8</label><input type="number" id="di8" value="0" min="0" max="1"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PWM -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          PWM Channels <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">PWM Channel 1</div>
+              <div><label>Frequency (Hz)</label><input type="number" id="pwm1-freq" value="500"></div>
+              <div class="mt"><label>Duty Cycle (%)</label><input type="number" id="pwm1-duty" value="50" min="0" max="100"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">PWM Channel 2</div>
+              <div><label>Frequency (Hz)</label><input type="number" id="pwm2-freq" value="500"></div>
+              <div class="mt"><label>Duty Cycle (%)</label><input type="number" id="pwm2-duty" value="50" min="0" max="100"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DAC -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          DAC Channels <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">DAC Channel 1</div>
+              <div><label>Amplitude (%)</label><input type="number" id="dac1-amp" value="100"></div>
+              <div class="mt"><label>Frequency (Hz)</label><input type="number" id="dac1-freq" value="500"></div>
+              <div class="mt"><label>Resolution</label><input type="number" id="dac1-res" value="100"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">DAC Channel 2</div>
+              <div><label>Amplitude (%)</label><input type="number" id="dac2-amp" value="100"></div>
+              <div class="mt"><label>Frequency (Hz)</label><input type="number" id="dac2-freq" value="500"></div>
+              <div class="mt"><label>Resolution</label><input type="number" id="dac2-res" value="100"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- I2C Output -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          I2C Output Control <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">I2C Device A</div>
+              <div><label>Mode (0=Read, 1=Write)</label><input type="number" id="i2c1-rw" value="1" min="0" max="1"></div>
+              <div class="mt"><label>Write Message</label><input type="number" id="i2c1-msg" value="85"></div>
+              <div class="mt"><label>Device Address</label><input type="number" id="i2c1-addr" value="32"></div>
+            </div>
+            <div class="card">
+              <div class="card-title">I2C Device B</div>
+              <div><label>Mode (0=Read, 1=Write)</label><input type="number" id="i2c2-rw" value="1" min="0" max="1"></div>
+              <div class="mt"><label>Write Message</label><input type="number" id="i2c2-msg" value="85"></div>
+              <div class="mt"><label>Device Address</label><input type="number" id="i2c2-addr" value="32"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-danger btn-full mt" onclick="submitOutput()">
+        ▶ SUBMIT ALL OUTPUT SETTINGS TO MCU
+      </button>
+    </div>
+
+    <!-- INPUT CONFIG -->
+    <div class="page" id="page-input">
+
+      <!-- Buffers -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          Buffer Sizes <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-3">
+            <div><label>ADC Buffer</label><input type="number" id="buf-adc" value="3000"></div>
+            <div><label>DI Buffer</label><input type="number" id="buf-di" value="4000"></div>
+            <div><label>I2C1 Buffer</label><input type="number" id="buf-i2c1" value="1000"></div>
+            <div><label>I2C2 Buffer</label><input type="number" id="buf-i2c2" value="1000"></div>
+            <div><label>Encoder Buffer</label><input type="number" id="buf-enc" value="250"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Rates -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          Sample Frequencies <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-3">
+            <div><label>ADC Frequency (Hz)</label><input type="number" id="freq-adc" value="5000"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Channels -->
+      <div class="accordion open">
+        <div class="accordion-header" onclick="toggleAccordion(this)">
+          Channel Configuration <span class="chevron">▼</span>
+        </div>
+        <div class="accordion-body">
+          <div class="grid-3">
+            <div><label>ADC1 Active Channels</label><input type="number" id="ch-adc1" value="2" min="0" max="4"></div>
+            <div><label>ADC2 Active Channels</label><input type="number" id="ch-adc2" value="2" min="0" max="3"></div>
+            <div><label>ADC3 Active Channels</label><input type="number" id="ch-adc3" value="0" min="0" max="3"></div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary btn-full mt" onclick="submitInput()">
+        ▶ SEND INPUT CONFIGURATION TO MCU
+      </button>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="page" id="page-results">
+      <div class="results-controls">
+        <button id="btn-collect" class="btn-success" onclick="toggleCollection()">▶ START COLLECTION</button>
+        <button class="btn-ghost" onclick="refreshData()">⟳ REFRESH PLOTS</button>
+        <div style="flex:1"></div>
+        <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)" id="data-count">No data loaded</span>
+      </div>
+
+      <div class="result-tabs">
+        <button class="result-tab active" data-panel="adc">Analog (ADC)</button>
+        <button class="result-tab" data-panel="di">Digital (DI)</button>
+        <button class="result-tab" data-panel="i2c">I2C</button>
+        <button class="result-tab" data-panel="enc">Encoders</button>
+      </div>
+
+      <!-- ADC Panel -->
+      <div class="result-panel active" id="panel-adc">
+        <div class="plot-row">
+          <div class="plot-container"><div id="plt-adc1ch1" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc1ch2" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc1ch3" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc1ch4" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc2ch1" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc2ch2" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc2ch3" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc3ch1" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc3ch2" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-adc3ch3" style="height:180px"></div></div>
+        </div>
+      </div>
+
+      <!-- DI Panel -->
+      <div class="result-panel" id="panel-di">
+        <div class="plot-row">
+          <div class="plot-container"><div id="plt-di1" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di2" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di3" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di4" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di5" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di6" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di7" style="height:180px"></div></div>
+          <div class="plot-container"><div id="plt-di8" style="height:180px"></div></div>
+        </div>
+      </div>
+
+      <!-- I2C Panel -->
+      <div class="result-panel" id="panel-i2c">
+        <div class="grid-2" style="gap:14px">
+          <div class="card">
+            <div class="card-title">I2C Bus 1</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead>
+                <tbody id="i2c1-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">I2C Bus 2</div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead>
+                <tbody id="i2c2-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Encoder Panel -->
+      <div class="result-panel" id="panel-enc">
+        <div class="plot-row">
+          <div class="plot-container"><div id="plt-enc1" style="height:220px"></div></div>
+          <div class="plot-container"><div id="plt-enc2" style="height:220px"></div></div>
+          <div class="plot-container"><div id="plt-ic1"  style="height:220px"></div></div>
+          <div class="plot-container"><div id="plt-ic2"  style="height:220px"></div></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /pages -->
+
+  <!-- ── Status bar ───────────────────────────────────────── -->
+  <div id="statusbar">
+    <span class="msg" id="status-msg">Ready — connect to a serial port to begin</span>
+    <span id="status-time"></span>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ── Plotly shared dark layout ──────────────────────────────── */
+const PLY = {
+  layout: (title) => ({
+    title: { text: title, font: { family: 'JetBrains Mono', size: 11, color: '#6c7a8a' } },
+    paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    margin: { l:44, r:10, t:28, b:36 },
+    xaxis: { color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f', tickfont:{family:'JetBrains Mono',size:9} },
+    yaxis: { color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f', tickfont:{family:'JetBrains Mono',size:9} },
+    showlegend: false,
+  }),
+  trace: (x, y, color='#00c8e8') => ({
+    x, y, mode:'lines', type:'scatter',
+    line: { color, width: 1.5 },
+  }),
+  config: { displayModeBar: false, responsive: true },
+};
+
+/* ── Navigation ─────────────────────────────────────────────── */
+document.querySelectorAll('.nav-tab').forEach(t =>
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('page-' + t.dataset.page).classList.add('active');
+  })
+);
+
+document.querySelectorAll('.result-tab').forEach(t =>
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.result-tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.result-panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.panel).classList.add('active');
+  })
+);
+
+/* ── Accordion ──────────────────────────────────────────────── */
+function toggleAccordion(el) {
+  el.closest('.accordion').classList.toggle('open');
+}
+
+/* ── Status / Toast ─────────────────────────────────────────── */
+function setStatus(msg, type='') {
+  const el = document.getElementById('status-msg');
+  el.textContent = msg;
+  el.className = 'msg ' + type;
+  document.getElementById('status-time').textContent = new Date().toLocaleTimeString();
+}
+
+let toastTimer;
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+/* ── Connection state helpers ────────────────────────────────── */
+function setConnected(yes, port) {
+  const dot   = document.getElementById('dot');
+  const label = document.getElementById('conn-label');
+  const sc    = document.getElementById('s-conn');
+  if (yes) {
+    dot.className = 'status-dot connected';
+    label.textContent = port || 'CONNECTED';
+    sc.textContent = 'ONLINE'; sc.className = 'stat-value green';
+  } else {
+    dot.className = 'status-dot';
+    label.textContent = 'DISCONNECTED';
+    sc.textContent = 'OFFLINE'; sc.className = 'stat-value red';
+  }
+}
+
+async function refreshStatus() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    setConnected(d.serial_connected, d.port);
+    document.getElementById('s-adc').textContent = d.sampling_speed_adc ? d.sampling_speed_adc + ' Hz' : '— Hz';
+  } catch {}
+}
+
+/* ── Serial connect / disconnect ─────────────────────────────── */
+async function connectSerial() {
+  const port = document.getElementById('port-input').value;
+  const baud = document.getElementById('baud-input').value;
+  setStatus('Connecting to ' + port + '…');
+  try {
+    const r = await fetch('/api/connect', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ port, baud })
+    });
+    const d = await r.json();
+    if (d.success) {
+      setConnected(true, port);
+      setStatus(d.message, 'ok');
+      toast(d.message, 'ok');
+      fetchStatusStats();
+    } else {
+      setStatus('Connection failed: ' + d.message, 'err');
+      toast(d.message, 'err');
+    }
+  } catch(e) { setStatus('Server unreachable', 'err'); }
+}
+
+async function disconnectSerial() {
+  await fetch('/api/disconnect', { method: 'POST' });
+  setConnected(false);
+  setStatus('Disconnected');
+}
+
+async function fetchStatusStats() {
+  try {
+    const r = await fetch('/api/status');
+    const d = await r.json();
+    document.getElementById('s-adc').textContent = (d.sampling_speed_adc || '—') + ' Hz';
+    document.getElementById('s-di').textContent  = (d.sampling_speed_di  || '—') + ' Hz';
+  } catch {}
+}
+
+/* ── ARR / Prescaler calculator ──────────────────────────────── */
+function arrPre(freq) {
+  const clk = 200000000.0;
+  let pre = 0;
+  let arr = clk / (pre + 1) / freq - 1;
+  while (arr > 0xFFFF) { pre++; arr = clk / (pre + 1) / freq - 1; }
+  return { arr: Math.round(arr), pre };
+}
+
+/* ── Output config submit ────────────────────────────────────── */
+async function submitOutput() {
+  const g = id => parseInt(document.getElementById(id).value) || 0;
+  const f = id => parseFloat(document.getElementById(id).value) || 0;
+
+  let dout = 0;
+  ['di1','di2','di3','di4','di5','di6','di7','di8'].forEach((id,i) => {
+    dout |= (g(id) & 1) << i;
+  });
+
+  const p1 = arrPre(g('pwm1-freq'));
+  const p2 = arrPre(g('pwm2-freq'));
+  const d1res = g('dac1-res'), d1freq = g('dac1-freq');
+  const d2res = g('dac2-res'), d2freq = g('dac2-freq');
+  const da1 = arrPre(d1res * d1freq);
+  const da2 = arrPre(d2res * d2freq);
+
+  const params = [
+    dout,
+    g('pwm1-duty'), p1.arr, p1.pre,
+    g('pwm2-duty'), p2.arr, p2.pre,
+    f('dac1-amp'), d1res, da1.arr, da1.pre,
+    f('dac2-amp'), d2res, da2.arr, da2.pre,
+    g('i2c1-rw'), g('i2c1-msg'), g('i2c1-addr'),
+    g('i2c2-rw'), g('i2c2-msg'), g('i2c2-addr'),
+  ];
+
+  setStatus('Sending output config…');
+  try {
+    const r = await fetch('/api/output_config', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ params })
+    });
+    const d = await r.json();
+    if (d.success) { setStatus('Output config sent', 'ok'); toast('Output config sent', 'ok'); }
+    else           { setStatus(d.message, 'err'); toast(d.message, 'err'); }
+  } catch(e) { setStatus('Failed: ' + e.message, 'err'); }
+}
+
+/* ── Input config submit ─────────────────────────────────────── */
+async function submitInput() {
+  const g = id => parseInt(document.getElementById(id).value) || 0;
+  const params = [
+    g('buf-adc'), g('buf-di'), g('buf-i2c1'), g('buf-i2c2'), g('buf-enc'),
+    g('freq-adc'),
+    g('ch-adc1'), g('ch-adc2'), g('ch-adc3'),
+  ];
+
+  setStatus('Sending input config…');
+  try {
+    const r = await fetch('/api/input_config', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ params })
+    });
+    const d = await r.json();
+    if (d.success) {
+      setStatus('Input config sent', 'ok');
+      toast('Input config sent', 'ok');
+      document.getElementById('s-adc').textContent = g('freq-adc') + ' Hz';
+    } else {
+      setStatus(d.message, 'err');
+    }
+  } catch(e) { setStatus('Failed: ' + e.message, 'err'); }
+}
+
+/* ── Collection toggle ───────────────────────────────────────── */
+let collecting = false;
+
+async function toggleCollection() {
+  const btn = document.getElementById('btn-collect');
+  if (!collecting) {
+    const r = await fetch('/api/start', { method:'POST' });
+    const d = await r.json();
+    if (d.success) {
+      collecting = true;
+      btn.textContent = '■ STOP COLLECTION';
+      btn.classList.add('running');
+      setStatus('Collecting data…', 'info');
+      toast('Collection started', 'info');
+    } else {
+      toast(d.message, 'err');
+    }
+  } else {
+    await fetch('/api/stop', { method:'POST' });
+    collecting = false;
+    btn.textContent = '▶ START COLLECTION';
+    btn.classList.remove('running');
+    setStatus('Collection stopped', 'ok');
+    toast('Collection stopped', 'ok');
+  }
+}
+
+async function refreshData() {
+  setStatus('Fetching data…');
+  try {
+    const r = await fetch('/api/data');
+    const d = await r.json();
+    renderAll(d);
+    setStatus('Plots updated', 'ok');
+    toast('Plots refreshed', 'ok');
+  } catch(e) { setStatus('Failed to fetch data', 'err'); }
+}
+
+/* ── Plotly rendering ────────────────────────────────────────── */
+function mkTime(n, rate) {
+  return Array.from({length:n}, (_,i) => i / rate);
+}
+
+function renderADC(adc, rate) {
+  const channels = [
+    ['plt-adc1ch1','ADC1 CH1', adc.ADC1_CH1, '#00c8e8'],
+    ['plt-adc1ch2','ADC1 CH2', adc.ADC1_CH2, '#00c8e8'],
+    ['plt-adc1ch3','ADC1 CH3', adc.ADC1_CH3, '#00c8e8'],
+    ['plt-adc1ch4','ADC1 CH4', adc.ADC1_CH4, '#00c8e8'],
+    ['plt-adc2ch1','ADC2 CH1', adc.ADC2_CH1, '#00e090'],
+    ['plt-adc2ch2','ADC2 CH2', adc.ADC2_CH2, '#00e090'],
+    ['plt-adc2ch3','ADC2 CH3', adc.ADC2_CH3, '#00e090'],
+    ['plt-adc3ch1','ADC3 CH1', adc.ADC3_CH1, '#ffb300'],
+    ['plt-adc3ch2','ADC3 CH2', adc.ADC3_CH2, '#ffb300'],
+    ['plt-adc3ch3','ADC3 CH3', adc.ADC3_CH3, '#ffb300'],
+  ];
+  channels.forEach(([id, title, raw, color]) => {
+    if (!raw || raw.length === 0) return;
+    const y = raw.map(v => (v / 65535.0) * 3.3);
+    const x = mkTime(y.length, rate);
+    Plotly.react(id, [PLY.trace(x, y, color)], {
+      ...PLY.layout(title),
+      yaxis: { ...PLY.layout().yaxis, title:{text:'V',font:{size:9,color:'#4a6070'}}, range:[0,3.4] },
+      xaxis: { ...PLY.layout().xaxis, title:{text:'s',font:{size:9,color:'#4a6070'}} },
+    }, PLY.config);
+  });
+}
+
+function renderDI(di, rate) {
+  [1,2,3,4,5,6,7,8].forEach(n => {
+    const raw = di['DI_CH'+n];
+    if (!raw || raw.length === 0) return;
+    const x = mkTime(raw.length, rate);
+    Plotly.react('plt-di'+n, [PLY.trace(x, raw, '#ff4757')], {
+      ...PLY.layout('DI CH'+n),
+      yaxis: { ...PLY.layout().yaxis, range:[-0.2, 1.4], tickvals:[0,1] },
+      xaxis: { ...PLY.layout().xaxis, title:{text:'s',font:{size:9,color:'#4a6070'}} },
+    }, PLY.config);
+  });
+}
+
+function renderEncoders(enc) {
+  const dt = 0.1;
+  [
+    ['plt-enc1', enc.ENC1, 'ENC1 Position', '#00c8e8'],
+    ['plt-enc2', enc.ENC2, 'ENC2 Position', '#00e090'],
+    ['plt-ic1',  enc.IC1,  'IC1 Counter',   '#ffb300'],
+    ['plt-ic2',  enc.IC2,  'IC2 Counter',   '#ff6b81'],
+  ].forEach(([id, raw, title, color]) => {
+    if (!raw || raw.length === 0) return;
+    const x = raw.map((_,i) => i * dt);
+    Plotly.react(id, [PLY.trace(x, raw, color)], PLY.layout(title), PLY.config);
+  });
+}
+
+function renderI2C(i2c, dt=0.01) {
+  ['1','2'].forEach(bus => {
+    const data = i2c['I2C'+bus];
+    const tbody = document.getElementById('i2c'+bus+'-body');
+    if (!data || data.length === 0) return;
+    tbody.innerHTML = '';
+    // Show last 200 rows max
+    const start = Math.max(0, data.length - 200);
+    for (let i = start; i < data.length; i++) {
+      const v = data[i];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${i}</td><td class="time">${(i*dt).toFixed(2)}s</td><td class="hex">0x${v.toString(16).padStart(2,'0').toUpperCase()}</td><td class="dec">${v}</td>`;
+      tbody.appendChild(tr);
+    }
+    tbody.scrollIntoView && tbody.lastElementChild && tbody.lastElementChild.scrollIntoView({block:'nearest'});
+  });
+}
+
+function renderAll(data) {
+  renderADC(data.adc, data.sampling_speed_adc);
+  renderDI(data.di,   data.sampling_speed_di);
+  renderEncoders(data.enc);
+  renderI2C(data.i2c);
+
+  // Update data count label
+  const total = Object.values(data.adc).reduce((s,a) => s + (a ? a.length : 0), 0);
+  document.getElementById('data-count').textContent =
+    `ADC samples: ${data.adc.ADC1_CH1 ? data.adc.ADC1_CH1.length : 0} · I2C1: ${data.i2c.I2C1 ? data.i2c.I2C1.length : 0}`;
+}
+
+/* ── Socket.IO ──────────────────────────────────────────────── */
+const socket = io();
+
+socket.on('collection_status', d => {
+  const btn = document.getElementById('btn-collect');
+  const dot = document.getElementById('dot');
+  collecting = d.running;
+  if (d.running) {
+    btn.textContent = '■ STOP COLLECTION';
+    btn.classList.add('running');
+    dot.className = 'status-dot collecting';
+    document.getElementById('s-coll').textContent = 'RUNNING';
+    document.getElementById('s-coll').className = 'stat-value amber';
+    setStatus('Collecting data…', 'info');
+  } else {
+    btn.textContent = '▶ START COLLECTION';
+    btn.classList.remove('running');
+    dot.className = 'status-dot connected';
+    document.getElementById('s-coll').textContent = 'IDLE';
+    document.getElementById('s-coll').className = 'stat-value';
+  }
+});
+
+socket.on('collection_complete', data => {
+  setStatus('Collection complete — rendering plots', 'ok');
+  toast('Collection complete', 'ok');
+  renderAll(data);
+});
+
+socket.on('collection_error', d => {
+  toast(d.message, 'err');
+  setStatus('Collection error: ' + d.message, 'err');
+});
+
+/* ── Clock & init ───────────────────────────────────────────── */
+setInterval(() => {
+  document.getElementById('status-time').textContent = new Date().toLocaleTimeString();
+}, 1000);
+
+refreshStatus();
+</script>
+</body>
+</html>
