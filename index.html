@@ -69,8 +69,10 @@ html, body {
 }
 .nav-tab:hover { color: var(--text); }
 .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab[data-page="ice"].active { color: var(--amber); border-bottom-color: var(--amber); }
+.nav-tab[data-page="ice"] { color: #6a5020; }
+.nav-tab[data-page="ice"]:hover { color: var(--amber); }
 
-/* Status pill */
 #conn-status {
   display: flex; align-items: center; gap: 8px; margin-left: auto;
   font-family: var(--mono); font-size: 11px; color: var(--text-dim);
@@ -141,31 +143,32 @@ input[type="text"], input[type="number"] {
 }
 input:focus { border-color: var(--accent); }
 
+select {
+  width: 100%; padding: 7px 10px;
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: 4px; color: var(--text-hi);
+  font-family: var(--mono); font-size: 12px;
+  outline: none; cursor: pointer; appearance: none;
+  transition: border-color var(--transition);
+}
+select:focus { border-color: var(--accent); }
+
 button {
   font-family: var(--mono); font-size: 11px; font-weight: 600;
   letter-spacing: 0.08em; text-transform: uppercase;
   padding: 8px 18px; border: none; border-radius: 4px;
   cursor: pointer; transition: all var(--transition);
 }
-.btn-primary {
-  background: var(--accent); color: var(--bg);
-}
+.btn-primary { background: var(--accent); color: var(--bg); }
 .btn-primary:hover { filter: brightness(1.15); }
-
-.btn-ghost {
-  background: transparent; color: var(--text);
-  border: 1px solid var(--border);
-}
+.btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--border); }
 .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-
 .btn-success { background: var(--green); color: var(--bg); }
 .btn-success:hover { filter: brightness(1.1); }
-
 .btn-danger { background: var(--red); color: #fff; }
 .btn-danger:hover { filter: brightness(1.1); }
-
 .btn-warn { background: var(--amber); color: var(--bg); }
-
+.btn-warn:hover { filter: brightness(1.1); }
 .btn-full { width: 100%; padding: 10px; font-size: 12px; }
 
 .row { display: flex; gap: 12px; align-items: flex-start; }
@@ -184,10 +187,7 @@ button {
   user-select: none; transition: background var(--transition);
 }
 .accordion-header:hover { background: var(--border); }
-.accordion-header .chevron {
-  font-size: 10px; color: var(--text-dim);
-  transition: transform var(--transition);
-}
+.accordion-header .chevron { font-size: 10px; color: var(--text-dim); transition: transform var(--transition); }
 .accordion-body { display: none; padding: 14px; background: var(--panel); }
 .accordion.open .accordion-body { display: block; }
 .accordion.open .chevron { transform: rotate(180deg); }
@@ -206,10 +206,7 @@ button {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
   margin-bottom: 20px;
 }
-.stat {
-  background: var(--panel); border: 1px solid var(--border);
-  border-radius: var(--radius); padding: 12px 14px;
-}
+.stat { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
 .stat-label { font-family: var(--mono); font-size: 9px; color: var(--text-dim); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 4px; }
 .stat-value { font-family: var(--mono); font-size: 16px; font-weight: 600; color: var(--text-hi); }
 .stat-value.green { color: var(--green); }
@@ -240,10 +237,7 @@ button {
 
 /* ── I2C Table ─────────────────────────────────────────────── */
 .table-wrap { overflow-x: auto; }
-table {
-  width: 100%; border-collapse: collapse;
-  font-family: var(--mono); font-size: 11px;
-}
+table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
 thead th {
   text-align: left; padding: 8px 12px;
   background: var(--raised); color: var(--text-dim);
@@ -258,14 +252,8 @@ tbody td.dec  { color: var(--text-hi); }
 tbody td.time { color: var(--text-dim); }
 
 /* ── Controls bar in results ───────────────────────────────── */
-.results-controls {
-  display: flex; gap: 10px; align-items: center;
-  padding: 10px 0 14px;
-}
-#btn-collect {
-  min-width: 160px;
-  background: var(--green); color: var(--bg);
-}
+.results-controls { display: flex; gap: 10px; align-items: center; padding: 10px 0 14px; }
+#btn-collect { min-width: 160px; background: var(--green); color: var(--bg); }
 #btn-collect.running {
   background: var(--red);
   animation: border-pulse 1.2s ease-in-out infinite;
@@ -289,6 +277,187 @@ tbody td.time { color: var(--text-dim); }
 #toast.ok  { border-color: var(--green);  color: var(--green); }
 #toast.err { border-color: var(--red);    color: var(--red); }
 #toast.info{ border-color: var(--accent); color: var(--accent); }
+
+/* ════════════════════════════════════════════════════════════
+   ICE — IC ENGINE STYLES
+   ════════════════════════════════════════════════════════════ */
+
+/* ICE sub-tabs */
+.ice-tabs {
+  display: flex; gap: 2px; margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.ice-tab {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  padding: 8px 16px; border: none; background: none;
+  color: var(--text-dim); cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color var(--transition), border-color var(--transition);
+}
+.ice-tab:hover { color: var(--amber); }
+.ice-tab.active { color: var(--amber); border-bottom-color: var(--amber); }
+.ice-panel { display: none; }
+.ice-panel.active { display: block; }
+
+/* ICE page header strip */
+.ice-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 16px; margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid #3a2a00;
+  border-radius: var(--radius);
+}
+.ice-header-title {
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  color: var(--amber); letter-spacing: 0.12em; text-transform: uppercase;
+}
+
+/* Encoder gauge */
+.gauge-wrap { display: flex; flex-direction: column; align-items: center; padding: 8px 0; }
+.gauge-big-angle {
+  font-family: var(--mono); font-size: 28px; font-weight: 700;
+  color: var(--text-hi); letter-spacing: 0.02em; text-align: center;
+  margin: 6px 0 2px;
+}
+.gauge-sub {
+  font-family: var(--mono); font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.12em; text-transform: uppercase; text-align: center;
+}
+
+/* 10° transition log */
+.enc-log { max-height: 130px; overflow-y: auto; margin-top: 6px; }
+.enc-log-entry {
+  padding: 3px 0; border-bottom: 1px solid var(--border);
+  font-family: var(--mono); font-size: 9px; color: var(--accent);
+}
+.enc-log-entry .log-time { color: var(--text-dim); margin-right: 6px; }
+.enc-log-entry .log-bucket { color: var(--green); }
+
+/* Calibration table */
+.cal-table { width: 100%; border-collapse: collapse; }
+.cal-table th {
+  text-align: left; padding: 7px 10px;
+  background: var(--raised); color: var(--text-dim);
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em;
+  text-transform: uppercase; border-bottom: 1px solid var(--border);
+}
+.cal-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.cal-table tr:hover td { background: var(--raised); }
+.cal-val { font-family: var(--mono); font-size: 11px; color: var(--text-dim); }
+.cal-val.recorded { color: var(--amber); }
+.cal-val.accepted { color: var(--green); }
+.cal-status { font-size: 14px; color: var(--text-dim); }
+.cal-status.ok { color: var(--green); }
+.cal-table input[type="number"] { width: 80px; padding: 4px 6px; font-size: 11px; }
+.cal-table button { padding: 4px 10px; font-size: 10px; }
+
+/* Converter box */
+.convert-box { padding: 12px; background: var(--raised); border: 1px solid var(--border); border-radius: 4px; margin-bottom: 8px; }
+.convert-row { display: flex; align-items: center; gap: 10px; }
+.convert-row label { margin: 0; white-space: nowrap; width: 80px; }
+.convert-row input { max-width: 100px; flex-shrink: 0; }
+.convert-arrow { color: var(--text-dim); font-size: 18px; }
+.convert-result { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--accent); min-width: 110px; }
+
+/* Voltage reference toggle */
+.volt-ref-group { display: flex; gap: 4px; }
+.volt-ref-btn {
+  flex: 1; padding: 6px 10px; border: 1px solid var(--border);
+  background: var(--raised); color: var(--text-dim);
+  font-family: var(--mono); font-size: 11px; font-weight: 600;
+  letter-spacing: 0.06em; border-radius: 4px;
+  cursor: pointer; transition: all var(--transition);
+}
+.volt-ref-btn:hover { border-color: var(--amber); color: var(--amber); }
+.volt-ref-btn.active { background: var(--amber); color: var(--bg); border-color: var(--amber); }
+
+/* Channel badge */
+.ch-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 3px;
+  background: var(--raised); border: 1px solid var(--border-hi);
+  font-family: var(--mono); font-size: 10px; color: var(--accent);
+  margin-bottom: 6px;
+}
+.ch-fixed { color: var(--text-dim) !important; border-style: dashed !important; }
+
+/* IC engine collect button */
+#ice-btn-collect { min-width: 140px; }
+#ice-btn-collect.running {
+  background: var(--red);
+  animation: border-pulse 1.2s ease-in-out infinite;
+}
+
+/* Valve indicator */
+.valve-indicator {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: var(--raised);
+  border: 1px solid var(--border); border-radius: 4px;
+}
+.valve-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--text-dim); flex-shrink: 0;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+.valve-dot.open { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.valve-label { font-family: var(--mono); font-size: 10px; color: var(--text-dim); letter-spacing: 0.08em; }
+
+/* IC engine panel */
+#ice-ic-settings {
+  margin-top: 10px; padding: 12px;
+  background: rgba(255,179,0,0.04);
+  border: 1px solid #3a2a00; border-radius: 4px;
+}
+
+
+
+/* Acquisition layout */
+.acq-grid {
+  display: grid;
+  grid-template-columns: 200px 1fr 230px;
+  gap: 12px;
+  align-items: start;
+}
+.acq-plots { display: flex; flex-direction: column; gap: 10px; }
+
+/* Collection controls strip */
+.collect-strip {
+  display: flex; gap: 10px; align-items: flex-end;
+  margin-bottom: 12px; flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.collect-strip label { color: var(--text-dim); margin-bottom: 2px; }
+.collect-strip input,
+.collect-strip select { width: auto; min-width: 70px; }
+
+.ice-card-title {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.14em; text-transform: uppercase; color: var(--amber);
+  margin-bottom: 12px; padding-bottom: 8px;
+  border-bottom: 1px solid #3a2a00;
+}
+
+/* Checkbox */
+input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--amber); cursor: pointer; }
+
+/* Signal summary cards in channels tab */
+.sig-card {
+  background: var(--raised); border: 1px solid var(--border);
+  border-radius: 4px; padding: 10px 14px;
+}
+.sig-card .sig-label {
+  font-family: var(--mono); font-size: 9px; color: var(--text-dim);
+  letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px;
+}
+.sig-card .sig-type {
+  font-family: var(--mono); font-size: 11px; color: var(--accent); margin-bottom: 2px;
+}
+.sig-card .sig-desc { font-size: 11px; color: var(--text-dim); }
+
+/* Calibration summary stats */
+.cal-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -302,6 +471,7 @@ tbody td.time { color: var(--text-dim); }
       <button class="nav-tab" data-page="output">Output Config</button>
       <button class="nav-tab" data-page="input">Input Config</button>
       <button class="nav-tab" data-page="results">Results</button>
+      <button class="nav-tab" data-page="ice">⚙ IC Engine</button>
     </div>
     <div id="conn-status">
       <div class="status-dot" id="dot"></div>
@@ -315,70 +485,35 @@ tbody td.time { color: var(--text-dim); }
     <!-- DASHBOARD -->
     <div class="page active" id="page-dashboard">
       <div class="hero-title">STM32 DAQ Control Interface</div>
-      <div class="hero-sub">Data Acquisition · Output Control · Real-Time Plotting</div>
-
       <div class="stat-bar">
-        <div class="stat">
-          <div class="stat-label">Connection</div>
-          <div class="stat-value red" id="s-conn">OFFLINE</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">ADC Rate</div>
-          <div class="stat-value cyan" id="s-adc">— Hz</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">DI Rate</div>
-          <div class="stat-value cyan" id="s-di">— Hz</div>
-        </div>
-        <div class="stat">
-          <div class="stat-label">Collection</div>
-          <div class="stat-value" id="s-coll">IDLE</div>
-        </div>
+        <div class="stat"><div class="stat-label">Connection</div><div class="stat-value red" id="s-conn">OFFLINE</div></div>
+        <div class="stat"><div class="stat-label">ADC Rate</div><div class="stat-value cyan" id="s-adc">— Hz</div></div>
+        <div class="stat"><div class="stat-label">DI Rate</div><div class="stat-value cyan" id="s-di">— Hz</div></div>
+        <div class="stat"><div class="stat-label">Collection</div><div class="stat-value" id="s-coll">IDLE</div></div>
       </div>
-
       <div class="card mb">
         <div class="card-title">Serial Connection</div>
         <div class="conn-row">
-          <div class="col">
-            <label>Port</label>
-            <input type="text" id="port-input" value="COM3" placeholder="COM3 or /dev/ttyUSB0">
-          </div>
-          <div class="col">
-            <label>Baud Rate</label>
-            <input type="number" id="baud-input" value="115200">
-          </div>
+          <div class="col"><label>Port</label><input type="text" id="port-input" value="COM3" placeholder="COM3 or /dev/ttyUSB0"></div>
+          <div class="col"><label>Baud Rate</label><input type="number" id="baud-input" value="115200"></div>
           <button class="btn-primary" id="btn-connect" onclick="connectSerial()">Connect</button>
           <button class="btn-ghost" onclick="disconnectSerial()">Disconnect</button>
         </div>
       </div>
-
       <div class="card">
         <div class="card-title">Quick Guide</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;">
-          <div>
-            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">① CONNECT</div>
-            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Enter the COM port and click Connect to establish the serial link to the STM32.</div>
-          </div>
-          <div>
-            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">② CONFIGURE</div>
-            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Use Output Config to set PWM, DAC, DIO and I2C settings. Use Input Config for buffer sizes and sample rates.</div>
-          </div>
-          <div>
-            <div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">③ COLLECT</div>
-            <div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Go to Results, click Start to collect. Use Refresh to update the plots after stopping.</div>
-          </div>
+          <div><div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">① CONNECT</div><div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Enter the COM port and click Connect to establish the serial link to the STM32.</div></div>
+          <div><div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">② CONFIGURE</div><div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Use Output Config to set PWM, DAC, DIO and I2C settings. Use Input Config for buffer sizes and sample rates.</div></div>
+          <div><div style="font-family:var(--mono);font-size:10px;color:var(--accent);margin-bottom:6px;">③ COLLECT</div><div style="font-size:12px;color:var(--text-dim);line-height:1.6;">Go to Results, click Start to collect. Use Refresh to update the plots after stopping.</div></div>
         </div>
       </div>
     </div>
 
     <!-- OUTPUT CONFIG -->
     <div class="page" id="page-output">
-
-      <!-- Digital Outputs -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          Digital Outputs (DIO 1–8) <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">Digital Outputs (DIO 1–8) <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-4">
             <div><label>DIO 1</label><input type="number" id="di1" value="0" min="0" max="1"></div>
@@ -392,12 +527,8 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <!-- PWM -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          PWM Channels <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">PWM Channels <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-2">
             <div class="card">
@@ -413,12 +544,8 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <!-- DAC -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          DAC Channels <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">DAC Channels <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-2">
             <div class="card">
@@ -436,12 +563,8 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <!-- I2C Output -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          I2C Output Control <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">I2C Output Control <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-2">
             <div class="card">
@@ -459,20 +582,13 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <button class="btn-danger btn-full mt" onclick="submitOutput()">
-        ▶ SUBMIT ALL OUTPUT SETTINGS TO MCU
-      </button>
+      <button class="btn-danger btn-full mt" onclick="submitOutput()">▶ SUBMIT ALL OUTPUT SETTINGS TO MCU</button>
     </div>
 
     <!-- INPUT CONFIG -->
     <div class="page" id="page-input">
-
-      <!-- Buffers -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          Buffer Sizes <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">Buffer Sizes <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-3">
             <div><label>ADC Buffer</label><input type="number" id="buf-adc" value="3000"></div>
@@ -483,24 +599,16 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <!-- Sample Rates -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          Sample Frequencies <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">Sample Frequencies <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-3">
             <div><label>ADC Frequency (Hz)</label><input type="number" id="freq-adc" value="5000"></div>
           </div>
         </div>
       </div>
-
-      <!-- Channels -->
       <div class="accordion open">
-        <div class="accordion-header" onclick="toggleAccordion(this)">
-          Channel Configuration <span class="chevron">▼</span>
-        </div>
+        <div class="accordion-header" onclick="toggleAccordion(this)">Channel Configuration <span class="chevron">▼</span></div>
         <div class="accordion-body">
           <div class="grid-3">
             <div><label>ADC1 Active Channels</label><input type="number" id="ch-adc1" value="2" min="0" max="4"></div>
@@ -509,10 +617,7 @@ tbody td.time { color: var(--text-dim); }
           </div>
         </div>
       </div>
-
-      <button class="btn-primary btn-full mt" onclick="submitInput()">
-        ▶ SEND INPUT CONFIGURATION TO MCU
-      </button>
+      <button class="btn-primary btn-full mt" onclick="submitInput()">▶ SEND INPUT CONFIGURATION TO MCU</button>
     </div>
 
     <!-- RESULTS -->
@@ -523,15 +628,12 @@ tbody td.time { color: var(--text-dim); }
         <div style="flex:1"></div>
         <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)" id="data-count">No data loaded</span>
       </div>
-
       <div class="result-tabs">
         <button class="result-tab active" data-panel="adc">Analog (ADC)</button>
         <button class="result-tab" data-panel="di">Digital (DI)</button>
         <button class="result-tab" data-panel="i2c">I2C</button>
         <button class="result-tab" data-panel="enc">Encoders</button>
       </div>
-
-      <!-- ADC Panel -->
       <div class="result-panel active" id="panel-adc">
         <div class="plot-row">
           <div class="plot-container"><div id="plt-adc1ch1" style="height:180px"></div></div>
@@ -546,8 +648,6 @@ tbody td.time { color: var(--text-dim); }
           <div class="plot-container"><div id="plt-adc3ch3" style="height:180px"></div></div>
         </div>
       </div>
-
-      <!-- DI Panel -->
       <div class="result-panel" id="panel-di">
         <div class="plot-row">
           <div class="plot-container"><div id="plt-di1" style="height:180px"></div></div>
@@ -560,32 +660,12 @@ tbody td.time { color: var(--text-dim); }
           <div class="plot-container"><div id="plt-di8" style="height:180px"></div></div>
         </div>
       </div>
-
-      <!-- I2C Panel -->
       <div class="result-panel" id="panel-i2c">
         <div class="grid-2" style="gap:14px">
-          <div class="card">
-            <div class="card-title">I2C Bus 1</div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead>
-                <tbody id="i2c1-body"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title">I2C Bus 2</div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead>
-                <tbody id="i2c2-body"></tbody>
-              </table>
-            </div>
-          </div>
+          <div class="card"><div class="card-title">I2C Bus 1</div><div class="table-wrap"><table><thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead><tbody id="i2c1-body"></tbody></table></div></div>
+          <div class="card"><div class="card-title">I2C Bus 2</div><div class="table-wrap"><table><thead><tr><th>Sample #</th><th>Time</th><th>Hex</th><th>Dec</th></tr></thead><tbody id="i2c2-body"></tbody></table></div></div>
         </div>
       </div>
-
-      <!-- Encoder Panel -->
       <div class="result-panel" id="panel-enc">
         <div class="plot-row">
           <div class="plot-container"><div id="plt-enc1" style="height:220px"></div></div>
@@ -595,6 +675,330 @@ tbody td.time { color: var(--text-dim); }
         </div>
       </div>
     </div>
+
+    <!-- ════════════════════════════════════════════════════════
+         ICE — IC ENGINE PAGE
+         ════════════════════════════════════════════════════════ -->
+    <div class="page" id="page-ice">
+
+      <!-- ICE header strip -->
+      <div class="ice-header">
+        <div class="ice-header-title">⚙ IC Engine Test Module</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">
+          Encoder: <span style="color:var(--amber)" id="ice-hdr-angle">0.0°</span>
+          &nbsp;|&nbsp; Cal: <span style="color:var(--text-dim)" id="ice-hdr-cal">NOT CAL</span>
+          &nbsp;|&nbsp; IC Engine: <span id="ice-hdr-ice" style="color:var(--text-dim)">DISABLED</span>
+        </div>
+        <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim)">V-REF</div>
+          <div class="volt-ref-group" style="gap:4px">
+            <button class="volt-ref-btn active" id="vref-33" onclick="iceSetVoltRef(3.3)">3.3 V</button>
+            <button class="volt-ref-btn" id="vref-10" onclick="iceSetVoltRef(10)">10 V</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ICE Sub-tabs -->
+      <div class="ice-tabs">
+        <button class="ice-tab active" data-ice-panel="channels">Channel Setup</button>
+        <button class="ice-tab" data-ice-panel="cal">Calibration</button>
+        <button class="ice-tab" data-ice-panel="acq">Acquisition</button>
+      </div>
+
+      <!-- ── CHANNELS PANEL ─────────────────────────────────── -->
+      <div class="ice-panel active" id="ice-panel-channels">
+        <div class="grid-2 mb">
+          <div class="card">
+            <div class="ice-card-title">Encoder — Input Capture (IC)</div>
+
+            <div class="mb">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <span class="ch-badge ch-fixed">FIXED — IC Timer 1</span>
+                <span style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">Discrete pulse capture → angle</span>
+              </div>
+              <div class="sig-card">
+                <div class="sig-label">Signal Type</div>
+                <div class="sig-type">Discrete IC Pulses</div>
+                <div class="sig-desc">Each captured edge = 1 encoder tick. Angle computed from pulse count ÷ PPR × 360°.</div>
+              </div>
+            </div>
+
+            <div><label>Pulses Per Revolution (PPR)</label>
+              <input type="number" id="ice-ppr" value="360" min="1"
+                     onchange="ICE.ppr = parseInt(this.value)||360; toast('PPR updated: '+ICE.ppr,'info')">
+            </div>
+
+            <div class="mt">
+              <label>IC Channel Mapping</label>
+              <select id="ice-ch-enc" onchange="ICE.channelEnc = this.value; iceUpdateChannelDisplay()">
+                <option value="IC1" selected>IC1 — Timer Input Capture 1</option>
+                <option value="IC2">IC2 — Timer Input Capture 2</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="ice-card-title">Analog Channels</div>
+            <div class="mb">
+              <label>Force Transducer → ADC Channel</label>
+              <select id="ice-ch-force" onchange="ICE.channelForce = this.value; iceUpdateChannelDisplay()">
+                <optgroup label="ADC1">
+                  <option value="ADC1_CH1" selected>ADC1 CH1</option>
+                  <option value="ADC1_CH2">ADC1 CH2</option>
+                  <option value="ADC1_CH3">ADC1 CH3</option>
+                  <option value="ADC1_CH4">ADC1 CH4</option>
+                </optgroup>
+                <optgroup label="ADC2">
+                  <option value="ADC2_CH1">ADC2 CH1</option>
+                  <option value="ADC2_CH2">ADC2 CH2</option>
+                  <option value="ADC2_CH3">ADC2 CH3</option>
+                </optgroup>
+                <optgroup label="ADC3">
+                  <option value="ADC3_CH1">ADC3 CH1</option>
+                  <option value="ADC3_CH2">ADC3 CH2</option>
+                  <option value="ADC3_CH3">ADC3 CH3</option>
+                </optgroup>
+              </select>
+            </div>
+            <div>
+              <label>Electric Cam → Digital Channel</label>
+              <select id="ice-ch-cam" onchange="ICE.channelCam = this.value; iceUpdateChannelDisplay()">
+                <option value="DI_CH1" selected>DI CH1</option>
+                <option value="DI_CH2">DI CH2</option>
+                <option value="DI_CH3">DI CH3</option>
+                <option value="DI_CH4">DI CH4</option>
+                <option value="DI_CH5">DI CH5</option>
+                <option value="DI_CH6">DI CH6</option>
+                <option value="DI_CH7">DI CH7</option>
+                <option value="DI_CH8">DI CH8</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Signal summary -->
+        <div class="card">
+          <div class="ice-card-title">Active Signal Map</div>
+          <div class="grid-3">
+            <div class="sig-card">
+              <div class="sig-label">Encoder / Crank</div>
+              <div class="sig-type" id="disp-enc-ch">IC1</div>
+              <div class="sig-desc">Discrete — <span id="disp-ppr">360</span> PPR → 1.00°/pulse</div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-label">Force Transducer</div>
+              <div class="sig-type" id="disp-force-ch">ADC1_CH1</div>
+              <div class="sig-desc">Analog — converted to Torque via calibration</div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-label">Electric Cam</div>
+              <div class="sig-type" id="disp-cam-ch">DI_CH1</div>
+              <div class="sig-desc">Digital — 0/1 cam state signal</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── CALIBRATION PANEL ───────────────────────────────── -->
+      <div class="ice-panel" id="ice-panel-cal">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+          <!-- Left: 13-point table + converter -->
+          <div>
+            <div class="card mb">
+              <div class="ice-card-title">Force Transducer — 13-Point Calibration</div>
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:10px">
+                For each load point: apply known torque → click <span style="color:var(--amber)">● REC</span> to snapshot voltage → enter torque → click <span style="color:var(--green)">✓ OK</span>
+              </div>
+              <div class="table-wrap">
+                <table class="cal-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Voltage Read (V)</th>
+                      <th>Torque (N·m)</th>
+                      <th>Record</th>
+                      <th>Accept</th>
+                      <th>✓</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ice-cal-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Torque ↔ Voltage Converter -->
+            <div class="card">
+              <div class="ice-card-title">Torque ↔ Voltage Converter</div>
+              <div id="ice-cal-eq" style="font-family:var(--mono);font-size:11px;color:var(--amber);margin-bottom:12px;padding:8px;background:var(--raised);border-radius:4px">
+                Not calibrated — accept ≥ 2 points
+              </div>
+              <div class="convert-box mb">
+                <div class="convert-row">
+                  <label style="margin:0;white-space:nowrap;width:90px;color:var(--text-dim)">Torque (N·m)</label>
+                  <input type="number" id="ice-conv-torque" step="0.01" placeholder="0.00" oninput="iceConvertTtoV()">
+                  <span class="convert-arrow">→</span>
+                  <span class="convert-result" id="ice-conv-result-v">— V</span>
+                </div>
+              </div>
+              <div class="convert-box">
+                <div class="convert-row">
+                  <label style="margin:0;white-space:nowrap;width:90px;color:var(--text-dim)">Voltage (V)</label>
+                  <input type="number" id="ice-conv-volt" step="0.0001" placeholder="0.0000" oninput="iceConvertVtoT()">
+                  <span class="convert-arrow">→</span>
+                  <span class="convert-result" id="ice-conv-result-t">— N·m</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: calibration curve + stats -->
+          <div>
+            <div class="card mb">
+              <div class="ice-card-title">Calibration Curve — Torque vs Voltage</div>
+              <div class="plot-container">
+                <div id="ice-cal-plot" style="height:280px"></div>
+              </div>
+            </div>
+            <div class="cal-stats">
+              <div class="stat">
+                <div class="stat-label">Recorded</div>
+                <div class="stat-value amber" id="ice-pts-recorded">0 / 13</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Accepted</div>
+                <div class="stat-value green" id="ice-pts-accepted">0 / 13</div>
+              </div>
+              <div class="stat">
+                <div class="stat-label">Status</div>
+                <div class="stat-value red" id="ice-cal-badge">NOT CAL</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── ACQUISITION PANEL ──────────────────────────────── -->
+      <div class="ice-panel" id="ice-panel-acq">
+
+        <!-- Collection controls strip -->
+        <div class="collect-strip">
+          <button id="ice-btn-collect" class="btn-success" onclick="iceToggleCollect()">▶ START COLLECT</button>
+          <div>
+            <label>Duration (s)</label>
+            <input type="number" id="ice-duration" value="30" style="width:70px" min="1">
+          </div>
+          <div>
+            <label>Trigger</label>
+            <select id="ice-trigger" style="width:130px">
+              <option value="immediate">Immediate</option>
+              <option value="zero">On 0° crossing</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:14px">
+            <input type="checkbox" id="ice-autostop" checked>
+            <label style="margin:0;display:inline;color:var(--text-dim)">Auto-stop</label>
+          </div>
+          <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-dim)">
+            Samples: <span id="ice-sample-count" style="color:var(--accent)">0</span>
+            &nbsp;| RPM: <span id="ice-rpm-display" style="color:var(--amber)">—</span>
+          </div>
+        </div>
+
+        <!-- Main grid: encoder | plots | control -->
+        <div class="acq-grid">
+
+          <!-- LEFT: Running encoder -->
+          <div class="card" style="text-align:center">
+            <div class="ice-card-title">Running Encoder (IC)</div>
+
+            <!-- SVG Gauge -->
+            <div class="gauge-wrap">
+              <svg id="ice-gauge-svg" viewBox="0 0 200 200" style="width:160px;height:160px;overflow:visible">
+                <!-- Background ring -->
+                <circle cx="100" cy="100" r="78" fill="none" stroke="#1a2d3f" stroke-width="10"/>
+                <!-- Tick marks injected by JS -->
+                <!-- Active arc -->
+                <path id="ice-gauge-arc" fill="none" stroke="#ffb300" stroke-width="8" stroke-linecap="round" d=""/>
+                <!-- Center text -->
+                <text id="ice-gauge-angle" x="100" y="102"
+                      text-anchor="middle" font-family="JetBrains Mono"
+                      font-size="30" font-weight="700" fill="#ddeeff">0°</text>
+                <text x="100" y="125" text-anchor="middle"
+                      font-family="JetBrains Mono" font-size="9" fill="#4a6070">CRANK</text>
+              </svg>
+            </div>
+
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:8px">
+              Updates every <span style="color:var(--amber)">10°</span>
+            </div>
+
+            <button class="btn-ghost btn-full" style="margin-bottom:6px" onclick="iceZeroEncoder()">⊘ ZERO ENCODER</button>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:12px">
+              Offset: <span id="ice-offset-display" style="color:var(--amber)">0.0°</span>
+            </div>
+
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.1em;text-align:left;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--border);margin-bottom:6px">10° Transitions</div>
+            <div id="ice-enc-log" class="enc-log"></div>
+          </div>
+
+          <!-- CENTER: Time-series + Angle-series plots -->
+          <div class="acq-plots">
+            <div class="card">
+              <div class="ice-card-title">Time Series — Force Voltage + Crank Angle</div>
+              <div class="plot-container">
+                <div id="ice-time-plot" style="height:210px"></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="ice-card-title">Angle Series — Force / Torque vs Crank Angle</div>
+              <div class="plot-container">
+                <div id="ice-angle-plot" style="height:210px"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Bucket chart + IC Engine control -->
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div class="card">
+              <div class="ice-card-title">Avg per 10° Bucket</div>
+              <div class="plot-container">
+                <div id="ice-bucket-plot" style="height:180px"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="ice-card-title">IC Engine Control</div>
+              <button id="ice-ic-toggle" class="btn-success btn-full mb"
+                      onclick="iceToggleICEngine()">▶ ENABLE IC ENGINE</button>
+
+              <div id="ice-ic-settings" style="display:none">
+                <div class="mb">
+                  <label>Enable Angle (°)</label>
+                  <input type="number" id="ice-ic-angle" value="20" min="0" max="350"
+                         onchange="ICE.icEnableAngle = parseInt(this.value)||0; iceRenderAngleSeries()">
+                </div>
+                <div class="mb">
+                  <label>Duration (°)</label>
+                  <input type="number" id="ice-ic-dur" value="60" min="1" max="360"
+                         onchange="ICE.icDuration = parseInt(this.value)||10; iceRenderAngleSeries()">
+                </div>
+                <div class="valve-indicator">
+                  <div class="valve-dot" id="ice-valve-dot"></div>
+                  <div>
+                    <div class="valve-label">PNEUMATIC VALVE</div>
+                    <div id="ice-valve-state" style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text-dim)">CLOSED</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+    </div><!-- /page-ice -->
   </div><!-- /pages -->
 
   <!-- ── Status bar ───────────────────────────────────────── -->
@@ -607,7 +1011,9 @@ tbody td.time { color: var(--text-dim); }
 <div id="toast"></div>
 
 <script>
-/* ── Plotly shared dark layout ──────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   PLOTLY SHARED DARK LAYOUT
+   ══════════════════════════════════════════════════════════ */
 const PLY = {
   layout: (title) => ({
     title: { text: title, font: { family: 'JetBrains Mono', size: 11, color: '#6c7a8a' } },
@@ -618,13 +1024,14 @@ const PLY = {
     showlegend: false,
   }),
   trace: (x, y, color='#00c8e8') => ({
-    x, y, mode:'lines', type:'scatter',
-    line: { color, width: 1.5 },
+    x, y, mode:'lines', type:'scatter', line: { color, width: 1.5 },
   }),
   config: { displayModeBar: false, responsive: true },
 };
 
-/* ── Navigation ─────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   NAVIGATION
+   ══════════════════════════════════════════════════════════ */
 document.querySelectorAll('.nav-tab').forEach(t =>
   t.addEventListener('click', () => {
     document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
@@ -643,16 +1050,24 @@ document.querySelectorAll('.result-tab').forEach(t =>
   })
 );
 
-/* ── Accordion ──────────────────────────────────────────────── */
-function toggleAccordion(el) {
-  el.closest('.accordion').classList.toggle('open');
-}
+/* ICE sub-tab navigation */
+document.querySelectorAll('.ice-tab').forEach(t =>
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.ice-tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.ice-panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('ice-panel-' + t.dataset.icePanel).classList.add('active');
+  })
+);
 
-/* ── Status / Toast ─────────────────────────────────────────── */
+function toggleAccordion(el) { el.closest('.accordion').classList.toggle('open'); }
+
+/* ══════════════════════════════════════════════════════════
+   STATUS / TOAST
+   ══════════════════════════════════════════════════════════ */
 function setStatus(msg, type='') {
   const el = document.getElementById('status-msg');
-  el.textContent = msg;
-  el.className = 'msg ' + type;
+  el.textContent = msg; el.className = 'msg ' + type;
   document.getElementById('status-time').textContent = new Date().toLocaleTimeString();
 }
 
@@ -664,11 +1079,13 @@ function toast(msg, type='info') {
   toastTimer = setTimeout(() => el.className = '', 3000);
 }
 
-/* ── Connection state helpers ────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   CONNECTION
+   ══════════════════════════════════════════════════════════ */
 function setConnected(yes, port) {
-  const dot   = document.getElementById('dot');
+  const dot = document.getElementById('dot');
   const label = document.getElementById('conn-label');
-  const sc    = document.getElementById('s-conn');
+  const sc = document.getElementById('s-conn');
   if (yes) {
     dot.className = 'status-dot connected';
     label.textContent = port || 'CONNECTED';
@@ -685,37 +1102,25 @@ async function refreshStatus() {
     const r = await fetch('/api/status');
     const d = await r.json();
     setConnected(d.serial_connected, d.port);
-    document.getElementById('s-adc').textContent = d.sampling_speed_adc ? d.sampling_speed_adc + ' Hz' : '— Hz';
+    if (d.sampling_speed_adc) document.getElementById('s-adc').textContent = d.sampling_speed_adc + ' Hz';
   } catch {}
 }
 
-/* ── Serial connect / disconnect ─────────────────────────────── */
 async function connectSerial() {
   const port = document.getElementById('port-input').value;
   const baud = document.getElementById('baud-input').value;
   setStatus('Connecting to ' + port + '…');
   try {
-    const r = await fetch('/api/connect', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ port, baud })
-    });
+    const r = await fetch('/api/connect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ port, baud }) });
     const d = await r.json();
-    if (d.success) {
-      setConnected(true, port);
-      setStatus(d.message, 'ok');
-      toast(d.message, 'ok');
-      fetchStatusStats();
-    } else {
-      setStatus('Connection failed: ' + d.message, 'err');
-      toast(d.message, 'err');
-    }
+    if (d.success) { setConnected(true, port); setStatus(d.message, 'ok'); toast(d.message, 'ok'); fetchStatusStats(); }
+    else { setStatus('Connection failed: ' + d.message, 'err'); toast(d.message, 'err'); }
   } catch(e) { setStatus('Server unreachable', 'err'); }
 }
 
 async function disconnectSerial() {
   await fetch('/api/disconnect', { method: 'POST' });
-  setConnected(false);
-  setStatus('Disconnected');
+  setConnected(false); setStatus('Disconnected');
 }
 
 async function fetchStatusStats() {
@@ -727,32 +1132,28 @@ async function fetchStatusStats() {
   } catch {}
 }
 
-/* ── ARR / Prescaler calculator ──────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   ARR / PRESCALER
+   ══════════════════════════════════════════════════════════ */
 function arrPre(freq) {
-  const clk = 200000000.0;
-  let pre = 0;
+  const clk = 200000000.0; let pre = 0;
   let arr = clk / (pre + 1) / freq - 1;
   while (arr > 0xFFFF) { pre++; arr = clk / (pre + 1) / freq - 1; }
   return { arr: Math.round(arr), pre };
 }
 
-/* ── Output config submit ────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   OUTPUT CONFIG
+   ══════════════════════════════════════════════════════════ */
 async function submitOutput() {
   const g = id => parseInt(document.getElementById(id).value) || 0;
   const f = id => parseFloat(document.getElementById(id).value) || 0;
-
   let dout = 0;
-  ['di1','di2','di3','di4','di5','di6','di7','di8'].forEach((id,i) => {
-    dout |= (g(id) & 1) << i;
-  });
-
-  const p1 = arrPre(g('pwm1-freq'));
-  const p2 = arrPre(g('pwm2-freq'));
+  ['di1','di2','di3','di4','di5','di6','di7','di8'].forEach((id,i) => { dout |= (g(id) & 1) << i; });
+  const p1 = arrPre(g('pwm1-freq')); const p2 = arrPre(g('pwm2-freq'));
   const d1res = g('dac1-res'), d1freq = g('dac1-freq');
   const d2res = g('dac2-res'), d2freq = g('dac2-freq');
-  const da1 = arrPre(d1res * d1freq);
-  const da2 = arrPre(d2res * d2freq);
-
+  const da1 = arrPre(d1res * d1freq); const da2 = arrPre(d2res * d2freq);
   const params = [
     dout,
     g('pwm1-duty'), p1.arr, p1.pre,
@@ -762,46 +1163,33 @@ async function submitOutput() {
     g('i2c1-rw'), g('i2c1-msg'), g('i2c1-addr'),
     g('i2c2-rw'), g('i2c2-msg'), g('i2c2-addr'),
   ];
-
   setStatus('Sending output config…');
   try {
-    const r = await fetch('/api/output_config', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ params })
-    });
+    const r = await fetch('/api/output_config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ params }) });
     const d = await r.json();
     if (d.success) { setStatus('Output config sent', 'ok'); toast('Output config sent', 'ok'); }
     else           { setStatus(d.message, 'err'); toast(d.message, 'err'); }
   } catch(e) { setStatus('Failed: ' + e.message, 'err'); }
 }
 
-/* ── Input config submit ─────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   INPUT CONFIG
+   ══════════════════════════════════════════════════════════ */
 async function submitInput() {
   const g = id => parseInt(document.getElementById(id).value) || 0;
-  const params = [
-    g('buf-adc'), g('buf-di'), g('buf-i2c1'), g('buf-i2c2'), g('buf-enc'),
-    g('freq-adc'),
-    g('ch-adc1'), g('ch-adc2'), g('ch-adc3'),
-  ];
-
+  const params = [ g('buf-adc'), g('buf-di'), g('buf-i2c1'), g('buf-i2c2'), g('buf-enc'), g('freq-adc'), g('ch-adc1'), g('ch-adc2'), g('ch-adc3') ];
   setStatus('Sending input config…');
   try {
-    const r = await fetch('/api/input_config', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ params })
-    });
+    const r = await fetch('/api/input_config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ params }) });
     const d = await r.json();
-    if (d.success) {
-      setStatus('Input config sent', 'ok');
-      toast('Input config sent', 'ok');
-      document.getElementById('s-adc').textContent = g('freq-adc') + ' Hz';
-    } else {
-      setStatus(d.message, 'err');
-    }
+    if (d.success) { setStatus('Input config sent', 'ok'); toast('Input config sent', 'ok'); document.getElementById('s-adc').textContent = g('freq-adc') + ' Hz'; }
+    else { setStatus(d.message, 'err'); }
   } catch(e) { setStatus('Failed: ' + e.message, 'err'); }
 }
 
-/* ── Collection toggle ───────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   RESULTS COLLECTION
+   ══════════════════════════════════════════════════════════ */
 let collecting = false;
 
 async function toggleCollection() {
@@ -810,52 +1198,36 @@ async function toggleCollection() {
     const r = await fetch('/api/start', { method:'POST' });
     const d = await r.json();
     if (d.success) {
-      collecting = true;
-      btn.textContent = '■ STOP COLLECTION';
-      btn.classList.add('running');
-      setStatus('Collecting data…', 'info');
-      toast('Collection started', 'info');
-    } else {
-      toast(d.message, 'err');
-    }
+      collecting = true; btn.textContent = '■ STOP COLLECTION'; btn.classList.add('running');
+      setStatus('Collecting data…', 'info'); toast('Collection started', 'info');
+    } else { toast(d.message, 'err'); }
   } else {
     await fetch('/api/stop', { method:'POST' });
-    collecting = false;
-    btn.textContent = '▶ START COLLECTION';
-    btn.classList.remove('running');
-    setStatus('Collection stopped', 'ok');
-    toast('Collection stopped', 'ok');
+    collecting = false; btn.textContent = '▶ START COLLECTION'; btn.classList.remove('running');
+    setStatus('Collection stopped', 'ok'); toast('Collection stopped', 'ok');
   }
 }
 
 async function refreshData() {
   setStatus('Fetching data…');
   try {
-    const r = await fetch('/api/data');
-    const d = await r.json();
-    renderAll(d);
-    setStatus('Plots updated', 'ok');
-    toast('Plots refreshed', 'ok');
+    const r = await fetch('/api/data'); const d = await r.json();
+    renderAll(d); setStatus('Plots updated', 'ok'); toast('Plots refreshed', 'ok');
   } catch(e) { setStatus('Failed to fetch data', 'err'); }
 }
 
-/* ── Plotly rendering ────────────────────────────────────────── */
-function mkTime(n, rate) {
-  return Array.from({length:n}, (_,i) => i / rate);
-}
+/* ══════════════════════════════════════════════════════════
+   PLOTLY RENDERING (RESULTS PAGE)
+   ══════════════════════════════════════════════════════════ */
+function mkTime(n, rate) { return Array.from({length:n}, (_,i) => i / rate); }
 
 function renderADC(adc, rate) {
   const channels = [
-    ['plt-adc1ch1','ADC1 CH1', adc.ADC1_CH1, '#00c8e8'],
-    ['plt-adc1ch2','ADC1 CH2', adc.ADC1_CH2, '#00c8e8'],
-    ['plt-adc1ch3','ADC1 CH3', adc.ADC1_CH3, '#00c8e8'],
-    ['plt-adc1ch4','ADC1 CH4', adc.ADC1_CH4, '#00c8e8'],
-    ['plt-adc2ch1','ADC2 CH1', adc.ADC2_CH1, '#00e090'],
-    ['plt-adc2ch2','ADC2 CH2', adc.ADC2_CH2, '#00e090'],
-    ['plt-adc2ch3','ADC2 CH3', adc.ADC2_CH3, '#00e090'],
-    ['plt-adc3ch1','ADC3 CH1', adc.ADC3_CH1, '#ffb300'],
-    ['plt-adc3ch2','ADC3 CH2', adc.ADC3_CH2, '#ffb300'],
-    ['plt-adc3ch3','ADC3 CH3', adc.ADC3_CH3, '#ffb300'],
+    ['plt-adc1ch1','ADC1 CH1',adc.ADC1_CH1,'#00c8e8'],['plt-adc1ch2','ADC1 CH2',adc.ADC1_CH2,'#00c8e8'],
+    ['plt-adc1ch3','ADC1 CH3',adc.ADC1_CH3,'#00c8e8'],['plt-adc1ch4','ADC1 CH4',adc.ADC1_CH4,'#00c8e8'],
+    ['plt-adc2ch1','ADC2 CH1',adc.ADC2_CH1,'#00e090'],['plt-adc2ch2','ADC2 CH2',adc.ADC2_CH2,'#00e090'],
+    ['plt-adc2ch3','ADC2 CH3',adc.ADC2_CH3,'#00e090'],
+    ['plt-adc3ch1','ADC3 CH1',adc.ADC3_CH1,'#ffb300'],['plt-adc3ch2','ADC3 CH2',adc.ADC3_CH2,'#ffb300'],['plt-adc3ch3','ADC3 CH3',adc.ADC3_CH3,'#ffb300'],
   ];
   channels.forEach(([id, title, raw, color]) => {
     if (!raw || raw.length === 0) return;
@@ -884,12 +1256,8 @@ function renderDI(di, rate) {
 
 function renderEncoders(enc) {
   const dt = 0.1;
-  [
-    ['plt-enc1', enc.ENC1, 'ENC1 Position', '#00c8e8'],
-    ['plt-enc2', enc.ENC2, 'ENC2 Position', '#00e090'],
-    ['plt-ic1',  enc.IC1,  'IC1 Counter',   '#ffb300'],
-    ['plt-ic2',  enc.IC2,  'IC2 Counter',   '#ff6b81'],
-  ].forEach(([id, raw, title, color]) => {
+  [['plt-enc1',enc.ENC1,'ENC1 Position','#00c8e8'],['plt-enc2',enc.ENC2,'ENC2 Position','#00e090'],
+   ['plt-ic1',enc.IC1,'IC1 Counter','#ffb300'],['plt-ic2',enc.IC2,'IC2 Counter','#ff6b81']].forEach(([id,raw,title,color]) => {
     if (!raw || raw.length === 0) return;
     const x = raw.map((_,i) => i * dt);
     Plotly.react(id, [PLY.trace(x, raw, color)], PLY.layout(title), PLY.config);
@@ -902,7 +1270,6 @@ function renderI2C(i2c, dt=0.01) {
     const tbody = document.getElementById('i2c'+bus+'-body');
     if (!data || data.length === 0) return;
     tbody.innerHTML = '';
-    // Show last 200 rows max
     const start = Math.max(0, data.length - 200);
     for (let i = start; i < data.length; i++) {
       const v = data[i];
@@ -910,62 +1277,607 @@ function renderI2C(i2c, dt=0.01) {
       tr.innerHTML = `<td>${i}</td><td class="time">${(i*dt).toFixed(2)}s</td><td class="hex">0x${v.toString(16).padStart(2,'0').toUpperCase()}</td><td class="dec">${v}</td>`;
       tbody.appendChild(tr);
     }
-    tbody.scrollIntoView && tbody.lastElementChild && tbody.lastElementChild.scrollIntoView({block:'nearest'});
   });
 }
 
 function renderAll(data) {
   renderADC(data.adc, data.sampling_speed_adc);
-  renderDI(data.di,   data.sampling_speed_di);
+  renderDI(data.di, data.sampling_speed_di);
   renderEncoders(data.enc);
   renderI2C(data.i2c);
-
-  // Update data count label
-  const total = Object.values(data.adc).reduce((s,a) => s + (a ? a.length : 0), 0);
   document.getElementById('data-count').textContent =
     `ADC samples: ${data.adc.ADC1_CH1 ? data.adc.ADC1_CH1.length : 0} · I2C1: ${data.i2c.I2C1 ? data.i2c.I2C1.length : 0}`;
 }
 
-/* ── Socket.IO ──────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════
+   SOCKET.IO
+   ══════════════════════════════════════════════════════════ */
 const socket = io();
-
 socket.on('collection_status', d => {
   const btn = document.getElementById('btn-collect');
   const dot = document.getElementById('dot');
   collecting = d.running;
   if (d.running) {
-    btn.textContent = '■ STOP COLLECTION';
-    btn.classList.add('running');
+    btn.textContent = '■ STOP COLLECTION'; btn.classList.add('running');
     dot.className = 'status-dot collecting';
     document.getElementById('s-coll').textContent = 'RUNNING';
     document.getElementById('s-coll').className = 'stat-value amber';
     setStatus('Collecting data…', 'info');
   } else {
-    btn.textContent = '▶ START COLLECTION';
-    btn.classList.remove('running');
+    btn.textContent = '▶ START COLLECTION'; btn.classList.remove('running');
     dot.className = 'status-dot connected';
     document.getElementById('s-coll').textContent = 'IDLE';
     document.getElementById('s-coll').className = 'stat-value';
   }
 });
+socket.on('collection_complete', data => { setStatus('Collection complete — rendering plots', 'ok'); toast('Collection complete', 'ok'); renderAll(data); });
+socket.on('collection_error', d => { toast(d.message, 'err'); setStatus('Collection error: ' + d.message, 'err'); });
 
-socket.on('collection_complete', data => {
-  setStatus('Collection complete — rendering plots', 'ok');
-  toast('Collection complete', 'ok');
-  renderAll(data);
-});
-
-socket.on('collection_error', d => {
-  toast(d.message, 'err');
-  setStatus('Collection error: ' + d.message, 'err');
-});
-
-/* ── Clock & init ───────────────────────────────────────────── */
-setInterval(() => {
-  document.getElementById('status-time').textContent = new Date().toLocaleTimeString();
-}, 1000);
-
+setInterval(() => { document.getElementById('status-time').textContent = new Date().toLocaleTimeString(); }, 1000);
 refreshStatus();
+
+
+/* ════════════════════════════════════════════════════════════════
+   ██████████████  ICE MODULE  ██████████████
+   ════════════════════════════════════════════════════════════════ */
+
+const ICE = {
+  // Config
+  voltageRef:   3.3,
+  ppr:          360,
+  channelEnc:   'IC1',
+  channelForce: 'ADC1_CH1',
+  channelCam:   'DI_CH1',
+
+  // Calibration
+  calPoints: Array.from({length:13}, (_, i) => ({ index:i, voltage:null, torque:0, accepted:false })),
+  calSlope:  null,
+  calIntercept: null,
+
+  // Encoder state
+  encoderOffset: 0,
+  currentRaw:    0,
+  lastBucket:    -1,
+
+  // Acquisition data
+  angleData: [],
+  forceData: [],
+  timeData:  [],
+
+  // IC Engine control
+  icEnabled:      false,
+  icEnableAngle:  20,
+  icDuration:     60,
+
+  // Collection
+  collecting:  false,
+  simTimer:    null,
+  simAngle:    0,
+  simTime:     0,
+  rpmHistory:  [],
+
+
+};
+
+/* ── Voltage ref ──────────────────────────────────────────── */
+function iceSetVoltRef(v) {
+  ICE.voltageRef = v;
+  document.getElementById('vref-33').classList.toggle('active', v === 3.3);
+  document.getElementById('vref-10').classList.toggle('active', v === 10);
+  toast(`Voltage ref: ${v} V`, 'info');
+}
+
+function iceRawToVoltage(raw) { return (raw / 65535.0) * ICE.voltageRef; }
+
+/* ── Channel display ──────────────────────────────────────── */
+function iceUpdateChannelDisplay() {
+  document.getElementById('disp-enc-ch').textContent   = ICE.channelEnc;
+  document.getElementById('disp-force-ch').textContent = ICE.channelForce;
+  document.getElementById('disp-cam-ch').textContent   = ICE.channelCam;
+  const ppr = ICE.ppr;
+  document.getElementById('disp-ppr').textContent = ppr;
+}
+
+/* ── Calibration ──────────────────────────────────────────── */
+async function iceRecordCal(row) {
+  let voltage;
+  try {
+    const r = await fetch('/api/data');
+    const data = await r.json();
+    const ch = data.adc[ICE.channelForce];
+    if (ch && ch.length > 0) {
+      voltage = iceRawToVoltage(ch[ch.length - 1]);
+    } else {
+      // Demo fallback — simulate a voltage for each row
+      voltage = 0.10 + row * 0.020 + (Math.random() * 0.003 - 0.0015);
+      toast('No live data — simulated voltage', 'info');
+    }
+  } catch {
+    voltage = 0.10 + row * 0.020 + (Math.random() * 0.003 - 0.0015);
+  }
+  ICE.calPoints[row].voltage = voltage;
+  const el = document.getElementById(`ice-cal-v-${row}`);
+  el.textContent = voltage.toFixed(5) + ' V';
+  el.className = 'cal-val recorded';
+  iceUpdateCalStats();
+  toast(`Point ${row+1} recorded: ${voltage.toFixed(5)} V`, 'info');
+}
+
+function iceAcceptCal(row) {
+  const tInput = document.getElementById(`ice-cal-t-${row}`);
+  const torque = parseFloat(tInput.value);
+  if (isNaN(torque))                        { toast('Enter a torque value first', 'err'); return; }
+  if (ICE.calPoints[row].voltage === null)  { toast('Record voltage reading first', 'err'); return; }
+  ICE.calPoints[row].torque   = torque;
+  ICE.calPoints[row].accepted = true;
+  const vEl = document.getElementById(`ice-cal-v-${row}`);
+  vEl.className = 'cal-val accepted';
+  const sEl = document.getElementById(`ice-cal-status-${row}`);
+  sEl.textContent = '✓'; sEl.className = 'cal-status ok';
+  iceUpdateCalFit();
+  iceRenderCalCurve();
+  iceUpdateCalStats();
+}
+
+function iceUpdateCalFit() {
+  const pts = ICE.calPoints.filter(p => p.accepted && p.voltage !== null);
+  if (pts.length < 2) return;
+  const xs = pts.map(p => p.voltage);
+  const ys = pts.map(p => p.torque);
+  const n  = xs.length;
+  const sumX  = xs.reduce((a,b)=>a+b, 0);
+  const sumY  = ys.reduce((a,b)=>a+b, 0);
+  const sumXY = xs.reduce((s,x,i)=>s+x*ys[i], 0);
+  const sumXX = xs.reduce((s,x)=>s+x*x, 0);
+  const denom = n*sumXX - sumX*sumX;
+  if (Math.abs(denom) < 1e-14) return;
+  ICE.calSlope     = (n*sumXY - sumX*sumY) / denom;
+  ICE.calIntercept = (sumY - ICE.calSlope*sumX) / n;
+  // Update equation display
+  const sign = ICE.calIntercept >= 0 ? '+' : '−';
+  const eqStr = `T = ${ICE.calSlope.toFixed(4)} × V  ${sign}  ${Math.abs(ICE.calIntercept).toFixed(4)}   (N·m)`;
+  document.getElementById('ice-cal-eq').textContent = eqStr;
+  // Update header + cal badge
+  document.getElementById('ice-hdr-cal').textContent = `CAL ✓ (${pts.length} pts)`;
+  document.getElementById('ice-hdr-cal').style.color = 'var(--green)';
+}
+
+function iceVoltageToTorque(v) {
+  if (ICE.calSlope === null) return null;
+  return ICE.calSlope * v + ICE.calIntercept;
+}
+
+function iceTorqueToVoltage(t) {
+  if (ICE.calSlope === null) return null;
+  return (t - ICE.calIntercept) / ICE.calSlope;
+}
+
+function iceConvertTtoV() {
+  const t = parseFloat(document.getElementById('ice-conv-torque').value);
+  const v = iceTorqueToVoltage(t);
+  document.getElementById('ice-conv-result-v').textContent = v !== null && !isNaN(v) ? v.toFixed(5) + ' V' : '— (not cal)';
+}
+
+function iceConvertVtoT() {
+  const v = parseFloat(document.getElementById('ice-conv-volt').value);
+  const t = iceVoltageToTorque(v);
+  document.getElementById('ice-conv-result-t').textContent = t !== null && !isNaN(t) ? t.toFixed(4) + ' N·m' : '— (not cal)';
+}
+
+function iceUpdateCalStats() {
+  const recorded = ICE.calPoints.filter(p => p.voltage !== null).length;
+  const accepted = ICE.calPoints.filter(p => p.accepted).length;
+  document.getElementById('ice-pts-recorded').textContent = `${recorded} / 13`;
+  document.getElementById('ice-pts-accepted').textContent = `${accepted} / 13`;
+  const badge = document.getElementById('ice-cal-badge');
+  if (accepted >= 2) {
+    badge.textContent = 'CALIBRATED'; badge.className = 'stat-value green';
+  } else if (recorded > 0) {
+    badge.textContent = 'PARTIAL'; badge.className = 'stat-value amber';
+  } else {
+    badge.textContent = 'NOT CAL'; badge.className = 'stat-value red';
+  }
+}
+
+function iceRenderCalCurve() {
+  const pts = ICE.calPoints.filter(p => p.accepted && p.voltage !== null);
+  const allRec = ICE.calPoints.filter(p => p.voltage !== null && !p.accepted);
+  const traces = [];
+
+  if (allRec.length > 0) {
+    traces.push({ x: allRec.map(p=>p.voltage), y: allRec.map(p=>0),
+      mode:'markers', type:'scatter', marker:{color:'#ffb300',size:7,symbol:'circle-open'}, name:'Recorded' });
+  }
+  if (pts.length > 0) {
+    traces.push({ x: pts.map(p=>p.voltage), y: pts.map(p=>p.torque),
+      mode:'markers', type:'scatter', marker:{color:'#00c8e8',size:9}, name:'Accepted' });
+  }
+  if (ICE.calSlope !== null && pts.length >= 2) {
+    const xs = pts.map(p=>p.voltage);
+    const xMin = Math.min(...xs)-0.02, xMax = Math.max(...xs)+0.02;
+    const xFit = [xMin, xMax];
+    const yFit = xFit.map(x => ICE.calSlope*x + ICE.calIntercept);
+    traces.push({ x:xFit, y:yFit, mode:'lines', type:'scatter',
+      line:{color:'#ff4757',width:2,dash:'dot'}, name:'Fit' });
+  }
+  if (traces.length === 0) {
+    traces.push({ x:[], y:[], mode:'markers', type:'scatter' });
+  }
+  Plotly.react('ice-cal-plot', traces, {
+    ...PLY.layout(''),
+    xaxis:{...PLY.layout().xaxis, title:{text:'Voltage (V)',font:{size:9,color:'#4a6070'}}},
+    yaxis:{...PLY.layout().yaxis, title:{text:'Torque (N·m)',font:{size:9,color:'#4a6070'}}},
+    showlegend:true,
+    legend:{font:{color:'#b8ccd8',size:9},bgcolor:'rgba(0,0,0,0)',x:0,y:1},
+    margin:{l:50,r:10,t:10,b:44}
+  }, PLY.config);
+}
+
+/* ── Encoder & Gauge ──────────────────────────────────────── */
+function iceZeroEncoder() {
+  ICE.encoderOffset = ICE.currentRaw;
+  document.getElementById('ice-offset-display').textContent = ICE.currentRaw.toFixed(1) + '°';
+  ICE.lastBucket = -1; // Reset bucket tracking after zero
+  toast('Encoder zeroed at ' + ICE.currentRaw.toFixed(1) + '°', 'ok');
+}
+
+function iceCorrectedAngle(raw) {
+  return ((raw - ICE.encoderOffset) % 360 + 360) % 360;
+}
+
+function iceUpdateRunningEncoder(rawAngle) {
+  ICE.currentRaw = rawAngle;
+  const angle = iceCorrectedAngle(rawAngle);
+
+  // Header bar
+  document.getElementById('ice-hdr-angle').textContent = angle.toFixed(1) + '°';
+
+  // Gauge
+  iceUpdateGaugeArc(angle);
+  document.getElementById('ice-gauge-angle').textContent = Math.round(angle) + '°';
+
+  // 10° bucket transition
+  const bucket = Math.floor(angle / 10);
+  if (bucket !== ICE.lastBucket) {
+    ICE.lastBucket = bucket;
+    const lo = bucket * 10, hi = lo + 10;
+    const logEl = document.getElementById('ice-enc-log');
+    const entry = document.createElement('div');
+    entry.className = 'enc-log-entry';
+    const t = new Date().toLocaleTimeString('en', {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    entry.innerHTML = `<span class="log-time">${t}</span><span class="log-bucket">${lo}° → ${hi}°</span>`;
+    logEl.prepend(entry);
+    while (logEl.children.length > 12) logEl.removeChild(logEl.lastChild);
+
+    // Update IC engine valve state
+    if (ICE.icEnabled) {
+      const inWindow = (angle >= ICE.icEnableAngle) && (angle < ICE.icEnableAngle + ICE.icDuration);
+      const dot = document.getElementById('ice-valve-dot');
+      const stateEl = document.getElementById('ice-valve-state');
+      dot.className = 'valve-dot' + (inWindow ? ' open' : '');
+      stateEl.textContent = inWindow ? 'OPEN' : 'CLOSED';
+      stateEl.style.color = inWindow ? 'var(--green)' : 'var(--text-dim)';
+    }
+  }
+}
+
+function iceUpdateGaugeArc(angleDeg) {
+  const r = 78, cx = 100, cy = 100;
+  const toRad = d => (d - 90) * Math.PI / 180;
+  const sx = cx + r * Math.cos(toRad(0));
+  const sy = cy + r * Math.sin(toRad(0));
+  if (angleDeg < 0.5) {
+    document.getElementById('ice-gauge-arc').setAttribute('d', '');
+    return;
+  }
+  if (angleDeg >= 359.5) {
+    // Full circle
+    document.getElementById('ice-gauge-arc').setAttribute('d',
+      `M ${sx} ${sy} A ${r} ${r} 0 1 1 ${sx - 0.01} ${sy}`);
+    return;
+  }
+  const ex = cx + r * Math.cos(toRad(angleDeg));
+  const ey = cy + r * Math.sin(toRad(angleDeg));
+  const large = angleDeg > 180 ? 1 : 0;
+  document.getElementById('ice-gauge-arc').setAttribute('d',
+    `M ${sx} ${sy} A ${r} ${r} 0 ${large} 1 ${ex} ${ey}`);
+}
+
+function iceInitGaugeTicks() {
+  const svg = document.getElementById('ice-gauge-svg');
+  for (let deg = 0; deg < 360; deg += 10) {
+    const rad = (deg - 90) * Math.PI / 180;
+    const isMajor = deg % 90 === 0;
+    const inner = isMajor ? 60 : 68;
+    const x1 = 100 + inner * Math.cos(rad),  y1 = 100 + inner * Math.sin(rad);
+    const x2 = 100 + 78 * Math.cos(rad),     y2 = 100 + 78 * Math.sin(rad);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1.toFixed(2)); line.setAttribute('y1', y1.toFixed(2));
+    line.setAttribute('x2', x2.toFixed(2)); line.setAttribute('y2', y2.toFixed(2));
+    line.setAttribute('stroke', isMajor ? '#1f3a52' : '#151f2a');
+    line.setAttribute('stroke-width', isMajor ? '2' : '1');
+    svg.insertBefore(line, svg.firstChild);
+  }
+}
+
+/* ── IC Engine Toggle ─────────────────────────────────────── */
+function iceToggleICEngine() {
+  ICE.icEnabled = !ICE.icEnabled;
+  const btn = document.getElementById('ice-ic-toggle');
+  const panel = document.getElementById('ice-ic-settings');
+  if (ICE.icEnabled) {
+    btn.textContent = '■ DISABLE IC ENGINE';
+    btn.classList.replace('btn-success', 'btn-danger');
+    panel.style.display = 'block';
+    document.getElementById('ice-hdr-ice').textContent = 'ENABLED';
+    document.getElementById('ice-hdr-ice').style.color = 'var(--green)';
+    toast('IC Engine control ENABLED', 'ok');
+    setStatus('IC Engine control active', 'ok');
+  } else {
+    btn.textContent = '▶ ENABLE IC ENGINE';
+    btn.classList.replace('btn-danger', 'btn-success');
+    panel.style.display = 'none';
+    document.getElementById('ice-valve-dot').className = 'valve-dot';
+    document.getElementById('ice-valve-state').textContent = 'CLOSED';
+    document.getElementById('ice-valve-state').style.color = 'var(--text-dim)';
+    document.getElementById('ice-hdr-ice').textContent = 'DISABLED';
+    document.getElementById('ice-hdr-ice').style.color = 'var(--text-dim)';
+    toast('IC Engine control disabled', 'info');
+  }
+  iceRenderAngleSeries(); // redraw with/without window
+}
+
+/* ── Data Collection ──────────────────────────────────────── */
+function iceToggleCollect() {
+  if (!ICE.collecting) iceStartCollect();
+  else iceStopCollect();
+}
+
+function iceStartCollect() {
+  ICE.collecting = true;
+  ICE.angleData = []; ICE.forceData = []; ICE.timeData = [];
+  ICE.rpmHistory = [];
+  ICE.simAngle = 0; ICE.simTime = 0; ICE.lastBucket = -1;
+
+  const btn = document.getElementById('ice-btn-collect');
+  btn.textContent = '■ STOP COLLECT'; btn.classList.add('running');
+  setStatus('ICE acquisition running…', 'info');
+
+  // Duration-based auto-stop
+  const dur = parseInt(document.getElementById('ice-duration').value) || 30;
+  if (document.getElementById('ice-autostop').checked) {
+    setTimeout(() => { if (ICE.collecting) iceStopCollect(); }, dur * 1000);
+  }
+
+  // Trigger handling
+  const trigger = document.getElementById('ice-trigger').value;
+  if (trigger === 'zero') {
+    // Wait for 0° crossing — poll until angle < 5° then start sim
+    toast('Waiting for 0° trigger…', 'info');
+    const waitTimer = setInterval(() => {
+      const a = iceCorrectedAngle(ICE.simAngle);
+      if (a < 5) { clearInterval(waitTimer); iceRunSim(); }
+      ICE.simAngle = (ICE.simAngle + 1) % 360;
+      iceUpdateRunningEncoder(ICE.simAngle);
+    }, 20);
+  } else {
+    iceRunSim();
+  }
+}
+
+function iceRunSim() {
+  // Replace this with real serial polling:
+  //   poll /api/data every N ms, extract IC1 for encoder + selected ADC for force
+  ICE.simTimer = setInterval(iceSimTick, 40); // ~25 Hz sim
+}
+
+function iceSimTick() {
+  ICE.simTime += 0.04;
+  ICE.simAngle = (ICE.simAngle + 4.32) % 360;  // ~10.8 RPM
+
+  // Simulate force transducer (sinusoidal, 0.28–0.32 V)
+  const a = ICE.simAngle * Math.PI / 180;
+  const forceV = 0.300 + 0.008 * Math.sin(2 * a) + 0.003 * Math.sin(4 * a)
+               + 0.001 * (Math.random() - 0.5);
+
+  ICE.angleData.push(ICE.simAngle);
+  ICE.forceData.push(forceV);
+  ICE.timeData.push(ICE.simTime);
+
+  // Live update
+  iceUpdateRunningEncoder(ICE.simAngle);
+
+  // Track RPM
+  ICE.rpmHistory.push({ t: ICE.simTime, a: ICE.simAngle });
+  if (ICE.rpmHistory.length > 50) ICE.rpmHistory.shift();
+  if (ICE.rpmHistory.length > 2) {
+    const oldest = ICE.rpmHistory[0];
+    const newest = ICE.rpmHistory[ICE.rpmHistory.length - 1];
+    const revs = (newest.a - oldest.a + 360 * 50) % (360 * 50) / 360;
+    const dt = newest.t - oldest.t;
+    const rpm = dt > 0 ? (revs / dt) * 60 : 0;
+    document.getElementById('ice-rpm-display').textContent = Math.round(rpm);
+  }
+
+  document.getElementById('ice-sample-count').textContent = ICE.angleData.length;
+
+  // Refresh plots every ~30 ticks
+  if (ICE.angleData.length % 30 === 0) {
+    iceRenderTimeSeries();
+    iceRenderAngleSeries();
+    iceRenderBuckets();
+  }
+}
+
+function iceStopCollect() {
+  ICE.collecting = false;
+  clearInterval(ICE.simTimer); ICE.simTimer = null;
+  const btn = document.getElementById('ice-btn-collect');
+  btn.textContent = '▶ START COLLECT'; btn.classList.remove('running');
+  setStatus('ICE acquisition stopped — ' + ICE.angleData.length + ' samples', 'ok');
+  toast('Stopped — ' + ICE.angleData.length + ' samples captured', 'ok');
+  // Final render
+  iceRenderTimeSeries(); iceRenderAngleSeries(); iceRenderBuckets();
+}
+
+/* ── Plot Renderers ───────────────────────────────────────── */
+const ICE_PLY = (t) => ({
+  ...PLY.layout(t),
+  margin: {l:48, r:12, t:20, b:40}
+});
+
+function iceRenderTimeSeries() {
+  const n = ICE.angleData.length;
+  if (n === 0) return;
+  const maxPts = 1200;
+  const step = Math.max(1, Math.floor(n / maxPts));
+  const t = [], a = [], f = [], torq = [];
+  const calOk = ICE.calSlope !== null;
+  for (let i = 0; i < n; i += step) {
+    t.push(ICE.timeData[i]);
+    a.push(iceCorrectedAngle(ICE.angleData[i]));
+    f.push(ICE.forceData[i]);
+    if (calOk) torq.push(iceVoltageToTorque(ICE.forceData[i]));
+  }
+
+  const traces = [
+    { x:t, y:f, mode:'lines', name:'Force (V)',
+      line:{color:'#ffb300',width:1.2}, yaxis:'y' },
+    { x:t, y:a, mode:'lines', name:'Angle (°)',
+      line:{color:'#00c8e8',width:1}, yaxis:'y2' },
+  ];
+  if (calOk) traces.push(
+    { x:t, y:torq, mode:'lines', name:'Torque (N·m)',
+      line:{color:'#ff4757',width:1.2}, yaxis:'y' }
+  );
+
+  Plotly.react('ice-time-plot', traces, {
+    ...ICE_PLY(''),
+    xaxis:{...PLY.layout().xaxis, title:{text:'Time (s)',font:{size:9,color:'#4a6070'}}},
+    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Force V / Torque N·m':'Force (V)',font:{size:9,color:'#ffb300'}}},
+    yaxis2:{overlaying:'y', side:'right', color:'#00c8e8',
+             gridcolor:'rgba(0,200,232,0.05)',
+             tickfont:{family:'JetBrains Mono',size:8,color:'#00c8e8'},
+             title:{text:'Angle (°)',font:{size:9,color:'#00c8e8'}}},
+    showlegend:true, legend:{font:{color:'#b8ccd8',size:8},bgcolor:'rgba(0,0,0,0)',x:0,y:1},
+  }, PLY.config);
+}
+
+function iceRenderAngleSeries() {
+  const n = ICE.angleData.length;
+  if (n === 0) return;
+  const calOk = ICE.calSlope !== null;
+  const step = Math.max(1, Math.floor(n / 1500));
+  const angles = [], yvals = [];
+  for (let i = 0; i < n; i += step) {
+    angles.push(iceCorrectedAngle(ICE.angleData[i]));
+    yvals.push(calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i]);
+  }
+
+  const traces = [{
+    x: angles, y: yvals,
+    mode: 'markers', type: 'scatter',
+    marker: { color:'#00e090', size:3, opacity:0.65 },
+    name: calOk ? 'Torque (N·m)' : 'Force (V)'
+  }];
+
+  // IC engine injection window
+  const shapes = [];
+  if (ICE.icEnabled) {
+    shapes.push({
+      type:'rect', xref:'x', yref:'paper',
+      x0: ICE.icEnableAngle, x1: Math.min(360, ICE.icEnableAngle + ICE.icDuration),
+      y0:0, y1:1,
+      fillcolor:'rgba(0,224,144,0.07)',
+      line:{color:'#00e090',width:1,dash:'dot'}
+    });
+  }
+
+  Plotly.react('ice-angle-plot', traces, {
+    ...ICE_PLY(''),
+    xaxis:{...PLY.layout().xaxis, title:{text:'Crank Angle (°)',font:{size:9,color:'#4a6070'}}, range:[-5,365]},
+    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Torque (N·m)':'Force Voltage (V)',font:{size:9,color:'#4a6070'}}},
+    shapes, showlegend:false,
+  }, PLY.config);
+}
+
+function iceRenderBuckets() {
+  const n = ICE.angleData.length;
+  const NUM = 36;
+  const sums  = new Float64Array(NUM);
+  const counts = new Uint32Array(NUM);
+
+  for (let i = 0; i < n; i++) {
+    const b = Math.min(Math.floor(iceCorrectedAngle(ICE.angleData[i]) / 10), NUM-1);
+    const calOk = ICE.calSlope !== null;
+    sums[b]  += calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i];
+    counts[b]++;
+  }
+
+  const xLabels = Array.from({length:NUM}, (_,i) => i*10);
+  const avgs = Array.from({length:NUM}, (_,i) => counts[i]>0 ? sums[i]/counts[i] : 0);
+
+  // Color bars inside IC window green
+  const colors = xLabels.map(x =>
+    ICE.icEnabled && x >= ICE.icEnableAngle && x < ICE.icEnableAngle + ICE.icDuration
+      ? '#00e090' : '#00c8e8'
+  );
+
+  const calOk = ICE.calSlope !== null;
+  Plotly.react('ice-bucket-plot', [{
+    x: xLabels, y: avgs, type:'bar',
+    marker:{color:colors}, name: calOk?'Avg Torque':'Avg Force'
+  }], {
+    ...ICE_PLY(''),
+    xaxis:{...PLY.layout().xaxis, title:{text:'Crank Angle (°)',font:{size:9,color:'#4a6070'}}, range:[-5,365], tickvals:[0,90,180,270,360]},
+    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Avg Torque (N·m)':'Avg Force (V)',font:{size:9,color:'#4a6070'}}},
+    bargap:0.05,
+  }, PLY.config);
+}
+
+
+
+/* ── Calibration table init ───────────────────────────────── */
+function iceInitCalTable() {
+  const tbody = document.getElementById('ice-cal-tbody');
+  tbody.innerHTML = ICE.calPoints.map((_, i) => `
+    <tr>
+      <td style="color:var(--text-dim);font-family:var(--mono)">${i+1}</td>
+      <td><span id="ice-cal-v-${i}" class="cal-val">—</span></td>
+      <td><input type="number" id="ice-cal-t-${i}" step="0.01" placeholder="0.00"></td>
+      <td><button class="btn-warn" onclick="iceRecordCal(${i})">● REC</button></td>
+      <td><button class="btn-success" onclick="iceAcceptCal(${i})">✓ OK</button></td>
+      <td><span id="ice-cal-status-${i}" class="cal-status">○</span></td>
+    </tr>
+  `).join('');
+}
+
+/* ── Init all ICE components ──────────────────────────────── */
+function iceInit() {
+  iceInitCalTable();
+  iceInitGaugeTicks();
+  iceRenderCalCurve();
+  iceUpdateChannelDisplay();
+
+  // Empty initial plots
+  const emptyTrace = [{x:[], y:[], mode:'markers', type:'scatter'}];
+  const emptyLayout = {
+    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    margin:{l:44,r:10,t:20,b:40},
+    xaxis:{color:'#4a6070',gridcolor:'#1a2d3f'},
+    yaxis:{color:'#4a6070',gridcolor:'#1a2d3f'},
+    showlegend:false
+  };
+  ['ice-time-plot','ice-angle-plot','ice-bucket-plot'].forEach(id => {
+    Plotly.newPlot(id, emptyTrace, {...emptyLayout, annotations:[{
+      x:0.5, y:0.5, xref:'paper', yref:'paper',
+      text:'No data — start collection', showarrow:false,
+      font:{family:'JetBrains Mono',size:11,color:'#2a4050'}
+    }]}, PLY.config);
+  });
+}
+
+iceInit();
 </script>
 </body>
 </html>
