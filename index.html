@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>STM32 DAQ — Control Interface</title>
 <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="ice_dummy_data.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -414,11 +415,38 @@ tbody td.time { color: var(--text-dim); }
 /* Acquisition layout */
 .acq-grid {
   display: grid;
-  grid-template-columns: 200px 1fr 230px;
-  gap: 12px;
+  grid-template-columns: 170px 1fr;
+  gap: 10px;
   align-items: start;
 }
-.acq-plots { display: flex; flex-direction: column; gap: 10px; }
+/* Universal rule: any card inside a CSS grid can never be wider than its column */
+[style*="display:grid"] > *,
+[style*="display: grid"] > * {
+  min-width: 0;
+  overflow: hidden;
+}
+.acq-plots { display: flex; flex-direction: column; gap: 8px; }
+/* 3×3 plot grid inside the right section */
+.acq-plot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+/* Every direct child of any plot grid MUST have min-width:0.
+   Without it, Plotly SVG forces the cell wider than 1fr,
+   causing charts to bleed into adjacent columns. */
+.acq-plot-grid > *,
+.acq-plot-grid-2 > * {
+  min-width: 0;
+  overflow: hidden;
+}
+.acq-plot-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
 
 /* Collection controls strip */
 .collect-strip {
@@ -876,10 +904,62 @@ input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--amber); 
             </div>
           </div>
         </div>
+
+        <!-- ── Encoder calibration section (bottom) ───────────────── -->
+        <div style="display:grid;grid-template-columns:1fr 200px 1fr;gap:12px;margin-top:14px">
+
+          <!-- Encoder Reading plot -->
+          <div class="card" style="padding:10px">
+            <div class="ice-card-title" style="margin-bottom:6px;padding-bottom:5px">Encoder Reading</div>
+            <div id="ice-cal-enc-plot" style="height:160px;width:100%"></div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim)">
+                Encoder Reading: <span id="ice-cal-enc-val" style="color:var(--text-hi);font-weight:600">0</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <label style="margin:0;font-size:10px;white-space:nowrap">Sample Time (ms)</label>
+                <input type="number" id="ice-cal-enc-sample" value="100" style="width:55px;padding:3px 5px;font-size:11px">
+              </div>
+              <button id="ice-cal-enc-btn" class="btn-warn" style="padding:5px 10px;font-size:10px"
+                      onclick="iceToggleCalEncoder()">● Collect Encoder Data</button>
+            </div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-top:4px">
+              Collect while motor is spinning. Verify values 0° – 360°.
+            </div>
+          </div>
+
+          <!-- Ref=0 + Current Voltage panel -->
+          <div class="card" style="padding:10px;display:flex;flex-direction:column;gap:10px">
+            <div>
+              <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:6px">Current Voltage (ADC)</div>
+              <div id="ice-cal-live-volt" style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--text-hi);padding:6px 8px;background:var(--raised);border:1px solid var(--border);border-radius:4px;text-align:center">—</div>
+            </div>
+            <div>
+              <label>Ref=0 @ Encoder Reading<br><span style="font-size:9px;color:var(--text-dim)">(Ensure 0° &lt; X &lt; 360°)</span></label>
+              <input type="number" id="ice-cal-ref-input" value="0" style="margin-top:4px">
+            </div>
+            <div>
+              <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px">Referenced Encoder Reading</div>
+              <div id="ice-cal-ref-reading" style="font-family:var(--mono);font-size:16px;font-weight:600;color:var(--accent);padding:5px 8px;background:var(--raised);border:1px solid var(--border);border-radius:4px;text-align:center">0°</div>
+            </div>
+            <button class="btn-ghost btn-full" style="font-size:10px" onclick="iceSetCalEncoderRef()">
+              📌 Set Encoder Ref (TDC)
+            </button>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);text-align:center;line-height:1.4">
+              Move 2+ rotations<br>after VI reset before setting ref
+            </div>
+          </div>
+
+          <!-- TDC Referenced Encoder plot -->
+          <div class="card" style="padding:10px">
+            <div class="ice-card-title" style="margin-bottom:6px;padding-bottom:5px">TDC Referenced Encoder Reading</div>
+            <div id="ice-cal-tdc-plot" style="height:160px;width:100%"></div>
+          </div>
+        </div>
       </div>
 
       <!-- ── ACQUISITION PANEL ──────────────────────────────── -->
-      <div class="ice-panel" id="ice-panel-acq">
+      <div class="ice-panel" id="ice-panel-acq" style="overflow-x:auto">
 
         <!-- Collection controls strip -->
         <div class="collect-strip">
@@ -899,28 +979,32 @@ input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--amber); 
             <input type="checkbox" id="ice-autostop" checked>
             <label style="margin:0;display:inline;color:var(--text-dim)">Auto-stop</label>
           </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:14px">
+            <button id="ice-demo-btn" onclick="iceToggleDemo()"
+              style="padding:6px 12px;font-family:var(--mono);font-size:10px;font-weight:600;
+                     letter-spacing:0.08em;border-radius:4px;border:1px dashed #3a2a00;
+                     background:transparent;color:#6a5020;cursor:pointer;transition:all 0.18s"
+              onmouseover="this.style.borderColor='#ffb300';this.style.color='#ffb300'"
+              onmouseout="if(!ICE.demoMode){this.style.borderColor='#3a2a00';this.style.color='#6a5020';}">
+              ⚗ DEMO MODE
+            </button>
+          </div>
           <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--text-dim)">
             Samples: <span id="ice-sample-count" style="color:var(--accent)">0</span>
             &nbsp;| RPM: <span id="ice-rpm-display" style="color:var(--amber)">—</span>
           </div>
         </div>
 
-        <!-- Main grid: encoder | plots | control -->
-        <div class="acq-grid">
+        <!-- Main layout: LEFT encoder | RIGHT everything else -->
+        <div style="display:grid;grid-template-columns:170px minmax(860px,1fr);gap:10px;align-items:start;min-width:900px">
 
-          <!-- LEFT: Running encoder -->
-          <div class="card" style="text-align:center">
+          <!-- LEFT: Running encoder gauge -->
+          <div class="card" style="text-align:center;padding:10px">
             <div class="ice-card-title">Running Encoder (IC)</div>
-
-            <!-- SVG Gauge -->
             <div class="gauge-wrap">
-              <svg id="ice-gauge-svg" viewBox="0 0 200 200" style="width:160px;height:160px;overflow:visible">
-                <!-- Background ring -->
+              <svg id="ice-gauge-svg" viewBox="0 0 200 200" style="width:140px;height:140px;overflow:visible">
                 <circle cx="100" cy="100" r="78" fill="none" stroke="#1a2d3f" stroke-width="10"/>
-                <!-- Tick marks injected by JS -->
-                <!-- Active arc -->
                 <path id="ice-gauge-arc" fill="none" stroke="#ffb300" stroke-width="8" stroke-linecap="round" d=""/>
-                <!-- Center text -->
                 <text id="ice-gauge-angle" x="100" y="102"
                       text-anchor="middle" font-family="JetBrains Mono"
                       font-size="30" font-weight="700" fill="#ddeeff">0°</text>
@@ -928,67 +1012,124 @@ input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--amber); 
                       font-family="JetBrains Mono" font-size="9" fill="#4a6070">CRANK</text>
               </svg>
             </div>
-
-            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:8px">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:6px">
               Updates every <span style="color:var(--amber)">10°</span>
             </div>
-
-            <button class="btn-ghost btn-full" style="margin-bottom:6px" onclick="iceZeroEncoder()">⊘ ZERO ENCODER</button>
-            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:12px">
+            <button class="btn-ghost btn-full" style="margin-bottom:4px;font-size:10px" onclick="iceZeroEncoder()">⊘ ZERO ENCODER</button>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);margin-bottom:8px">
               Offset: <span id="ice-offset-display" style="color:var(--amber)">0.0°</span>
             </div>
-
-            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.1em;text-align:left;text-transform:uppercase;padding-bottom:4px;border-bottom:1px solid var(--border);margin-bottom:6px">10° Transitions</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:0.1em;text-align:left;text-transform:uppercase;padding-bottom:3px;border-bottom:1px solid var(--border);margin-bottom:5px">10° Transitions</div>
             <div id="ice-enc-log" class="enc-log"></div>
           </div>
 
-          <!-- CENTER: Time-series + Angle-series plots -->
-          <div class="acq-plots">
-            <div class="card">
-              <div class="ice-card-title">Time Series — Force Voltage + Crank Angle</div>
-              <div class="plot-container">
-                <div id="ice-time-plot" style="height:210px"></div>
+          <!-- RIGHT: All plots + IC control -->
+          <div>
+            <!-- ROW 1: Encoder Angle | Force Transducer | Electric Cam -->
+            <div class="acq-plot-grid" style="align-items:start">
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px">Encoder Angle</div>
+                <div id="ice-plt-enc-angle" style="height:130px;width:100%"></div>
               </div>
-            </div>
-            <div class="card">
-              <div class="ice-card-title">Angle Series — Force / Torque vs Crank Angle</div>
-              <div class="plot-container">
-                <div id="ice-angle-plot" style="height:210px"></div>
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:1px;padding-bottom:3px;font-size:9px">Force Transducer Voltage <span style="font-size:7px;color:var(--text-dim);font-weight:400;letter-spacing:0">— use cal eq. for torque</span></div>
+                <div id="ice-plt-force-time" style="height:130px;width:100%"></div>
               </div>
-            </div>
-          </div>
-
-          <!-- RIGHT: Bucket chart + IC Engine control -->
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <div class="card">
-              <div class="ice-card-title">Avg per 10° Bucket</div>
-              <div class="plot-container">
-                <div id="ice-bucket-plot" style="height:180px"></div>
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:1px;padding-bottom:3px;font-size:9px">Electric Cam <span style="font-size:7px;color:var(--text-dim);font-weight:400;letter-spacing:0">— digital cam state</span></div>
+                <div id="ice-plt-cam" style="height:130px;width:100%"></div>
               </div>
             </div>
 
-            <div class="card">
-              <div class="ice-card-title">IC Engine Control</div>
-              <button id="ice-ic-toggle" class="btn-success btn-full mb"
-                      onclick="iceToggleICEngine()">▶ ENABLE IC ENGINE</button>
+            <!-- ROW 2: Avg Velocity/bucket | Avg Force/bucket | Pneumatic Valve -->
+            <div class="acq-plot-grid" style="align-items:start">
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px">Avg. Velocity / 10° Bucket</div>
+                <div id="ice-plt-vel-bucket" style="height:130px;width:100%"></div>
+              </div>
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px">Avg. Force Voltage / 10° Bucket</div>
+                <div id="ice-plt-force-bucket" style="height:130px;width:100%"></div>
+              </div>
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:1px;padding-bottom:3px;font-size:9px">Pneumatic Valve Solenoid <span style="font-size:7px;color:var(--text-dim);font-weight:400;letter-spacing:0">— digital output</span></div>
+                <div id="ice-plt-pneumatic" style="height:130px;width:100%"></div>
+              </div>
+            </div>
 
-              <div id="ice-ic-settings" style="display:none">
-                <div class="mb">
-                  <label>Enable Angle (°)</label>
-                  <input type="number" id="ice-ic-angle" value="20" min="0" max="350"
-                         onchange="ICE.icEnableAngle = parseInt(this.value)||0; iceRenderAngleSeries()">
-                </div>
-                <div class="mb">
-                  <label>Duration (°)</label>
-                  <input type="number" id="ice-ic-dur" value="60" min="1" max="360"
-                         onchange="ICE.icDuration = parseInt(this.value)||10; iceRenderAngleSeries()">
-                </div>
-                <div class="valve-indicator">
-                  <div class="valve-dot" id="ice-valve-dot"></div>
-                  <div>
-                    <div class="valve-label">PNEUMATIC VALVE</div>
-                    <div id="ice-valve-state" style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text-dim)">CLOSED</div>
+            <!-- ROW 3: Starting Index | Force SSD | IC Engine Control -->
+            <!-- align-items:start so IC expansion never affects plot cards -->
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;align-items:start">
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px">Starting Index / 10° Bucket</div>
+                <div style="font-family:var(--mono);font-size:8px;color:var(--text-dim);margin-bottom:2px">Use this to segment data</div>
+                <div id="ice-plt-start-idx" style="height:130px;width:100%"></div>
+              </div>
+              <div class="card" style="padding:8px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px">Force Voltage SSD of Mean / 10° Bucket</div>
+                <!-- Invisible subtitle spacer keeps this card same height as Starting Index -->
+                <div style="font-size:8px;margin-bottom:2px;visibility:hidden">spacer</div>
+                <div id="ice-plt-ssd" style="height:130px;width:100%"></div>
+              </div>
+              <!-- IC Engine Control: fixed max-height matching the plot cards; settings scroll -->
+              <div class="card" style="padding:8px;box-sizing:border-box;overflow:hidden;display:flex;flex-direction:column;max-height:182px">
+                <div class="ice-card-title" style="margin-bottom:4px;padding-bottom:4px;font-size:9px;flex-shrink:0">IC Engine Control</div>
+                <button id="ice-ic-toggle" class="btn-success btn-full mb"
+                        onclick="iceToggleICEngine()" style="font-size:10px;padding:7px;flex-shrink:0">▶ ENABLE IC ENGINE</button>
+                <div id="ice-ic-settings" style="display:none;overflow-y:auto;flex:1;padding-right:2px">
+                  <div class="mb">
+                    <label>Enable Angle (°)</label>
+                    <input type="number" id="ice-ic-angle" value="20" min="0" max="350"
+                           onchange="ICE.icEnableAngle = parseInt(this.value)||0; iceRenderAllPlots()">
                   </div>
+                  <div class="mb">
+                    <label>Duration (°)</label>
+                    <input type="number" id="ice-ic-dur" value="60" min="1" max="360"
+                           onchange="ICE.icDuration = parseInt(this.value)||10; iceRenderAllPlots()">
+                  </div>
+                  <div class="valve-indicator">
+                    <div class="valve-dot" id="ice-valve-dot"></div>
+                    <div>
+                      <div class="valve-label">PNEUMATIC VALVE</div>
+                      <div id="ice-valve-state" style="font-family:var(--mono);font-size:11px;font-weight:600;color:var(--text-dim)">CLOSED</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- ROW 4: Time series (force+angle) | Torque vs Crank Angle -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+              <div class="card" style="padding:10px">
+                <div class="ice-card-title" style="margin-bottom:6px;padding-bottom:5px">Time Series — Force + Crank Angle</div>
+                <div id="ice-time-plot" style="height:170px;width:100%"></div>
+              </div>
+              <div class="card" style="padding:10px">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid var(--border)">
+                  <div class="ice-card-title" style="margin:0;border:none;padding:0">Angle Series — Force / Torque vs Crank Angle</div>
+                  <div style="margin-left:auto;display:flex;gap:6px;align-items:center">
+                    <button id="ice-select-btn" onclick="iceToggleSelectMode()"
+                      style="padding:3px 10px;font-family:var(--mono);font-size:9px;font-weight:600;
+                             letter-spacing:0.07em;border-radius:3px;
+                             border:1px solid rgba(0,200,232,0.4);
+                             background:rgba(0,200,232,0.08);color:var(--accent);
+                             cursor:pointer;transition:all 0.18s"
+                      title="Click to enter select mode, then drag on the plot to highlight a crank angle range across all charts">
+                      ⬚ SELECT RANGE
+                    </button>
+                    <button id="ice-clear-sel-btn" onclick="iceClearSelection()"
+                      style="padding:3px 9px;font-family:var(--mono);font-size:9px;font-weight:600;
+                             letter-spacing:0.07em;border-radius:3px;border:1px solid var(--border);
+                             background:transparent;color:var(--text-dim);cursor:pointer;display:none">
+                      ✕ CLEAR
+                    </button>
+                    <span id="ice-sel-label" style="font-family:var(--mono);font-size:9px;color:var(--text-dim)"></span>
+                  </div>
+                </div>
+                <div id="ice-angle-plot" style="height:155px;width:100%"></div>
+                <div id="ice-sel-hint" style="font-family:var(--mono);font-size:8px;color:var(--accent);
+                     opacity:0.7;margin-top:3px;text-align:center;display:none">
+                  ↔ Drag to select · highlights propagate to all charts · click ✕ CLEAR to reset
                 </div>
               </div>
             </div>
@@ -1032,12 +1173,27 @@ const PLY = {
 /* ══════════════════════════════════════════════════════════
    NAVIGATION
    ══════════════════════════════════════════════════════════ */
+let iceInitialized = false;
+
 document.querySelectorAll('.nav-tab').forEach(t =>
   t.addEventListener('click', () => {
     document.querySelectorAll('.nav-tab').forEach(x => x.classList.remove('active'));
     document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
     t.classList.add('active');
     document.getElementById('page-' + t.dataset.page).classList.add('active');
+    // Lazy-init the ICE module on first visit; resize plots on every visit
+    if (t.dataset.page === 'ice') {
+      if (!iceInitialized) { iceInitialized = true; iceInit(); }
+      else {
+        // Tab was already hidden — containers now have correct dimensions, force relayout
+        requestAnimationFrame(() => {
+          ['ice-time-plot','ice-angle-plot','ice-bucket-plot'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && el._fullLayout) Plotly.relayout(id, { autosize:true });
+          });
+        });
+      }
+    }
   })
 );
 
@@ -1322,6 +1478,9 @@ refreshStatus();
    ════════════════════════════════════════════════════════════════ */
 
 const ICE = {
+  // Demo mode
+  demoMode: false,
+
   // Config
   voltageRef:   3.3,
   ppr:          360,
@@ -1340,9 +1499,11 @@ const ICE = {
   lastBucket:    -1,
 
   // Acquisition data
-  angleData: [],
+  angleData:    [],   // wrapped 0-360° per rev (for bucket/angle-series plots)
+  cumAngleData: [],   // unbounded cumulative angle (for encoder time plot)
   forceData: [],
   timeData:  [],
+  camData:   [],
 
   // IC Engine control
   icEnabled:      false,
@@ -1350,13 +1511,12 @@ const ICE = {
   icDuration:     60,
 
   // Collection
-  collecting:  false,
-  simTimer:    null,
-  simAngle:    0,
-  simTime:     0,
-  rpmHistory:  [],
-
-
+  collecting:   false,
+  _pollTimer:   null,
+  _triggerPoll: null,
+  _autoStop:    null,
+  _prevLen:     0,
+  rpmHistory:   [],
 };
 
 /* ── Voltage ref ──────────────────────────────────────────── */
@@ -1627,112 +1787,589 @@ function iceToggleICEngine() {
   iceRenderAngleSeries(); // redraw with/without window
 }
 
-/* ── Data Collection ──────────────────────────────────────── */
+/* ── Data Collection (real backend data only) ─────────────── */
+// STM32 timer clock — used to derive RPM from IC1 capture values
+const ICE_TIMER_CLK = 200_000_000;
+
+/* ── Demo mode ────────────────────────────────────────────── */
+function iceToggleDemo() {
+  ICE.demoMode = !ICE.demoMode;
+  const btn = document.getElementById('ice-demo-btn');
+  if (ICE.demoMode) {
+    btn.style.background    = 'rgba(255,179,0,0.15)';
+    btn.style.borderColor   = '#ffb300';
+    btn.style.color         = '#ffb300';
+    btn.textContent         = '⚗ DEMO ON';
+    toast('Demo mode ON — using built-in ICE waveform', 'info');
+    setStatus('Demo mode active — no serial connection needed', 'info');
+    // Auto-load calibration from dummy data
+    if (typeof ICE_DUMMY !== 'undefined' && ICE_DUMMY.cal_slope !== null) {
+      ICE.calSlope     = ICE_DUMMY.cal_slope;
+      ICE.calIntercept = ICE_DUMMY.cal_intercept;
+      ICE.ppr          = ICE_DUMMY.ppr || ICE.ppr;
+      ICE_DUMMY.cal_points.forEach((pt, i) => {
+        if (!pt.accepted) return;
+        ICE.calPoints[i].voltage  = pt.voltage;
+        ICE.calPoints[i].torque   = pt.torque;
+        ICE.calPoints[i].accepted = true;
+        const vEl = document.getElementById(`ice-cal-v-${i}`);
+        const sEl = document.getElementById(`ice-cal-status-${i}`);
+        if (vEl) { vEl.textContent = pt.voltage.toFixed(5) + ' V'; vEl.className = 'cal-val accepted'; }
+        if (sEl) { sEl.textContent = '✓'; sEl.className = 'cal-status ok'; }
+        const tEl = document.getElementById(`ice-cal-t-${i}`);
+        if (tEl) tEl.value = pt.torque;
+      });
+      const sign = ICE.calIntercept >= 0 ? '+' : '−';
+      document.getElementById('ice-cal-eq').textContent =
+        `T = ${ICE.calSlope.toFixed(4)} × V  ${sign}  ${Math.abs(ICE.calIntercept).toFixed(4)}   (N·m)`;
+      document.getElementById('ice-hdr-cal').textContent = 'CAL ✓ (demo)';
+      document.getElementById('ice-hdr-cal').style.color = 'var(--green)';
+      iceUpdateCalStats();
+      iceRenderCalCurve();
+    }
+  } else {
+    btn.style.background  = 'transparent';
+    btn.style.borderColor = '#3a2a00';
+    btn.style.color       = '#6a5020';
+    btn.textContent       = '⚗ DEMO MODE';
+    toast('Demo mode OFF — real backend data', 'info');
+    setStatus('Ready — connect to serial port', '');
+  }
+}
+
 function iceToggleCollect() {
   if (!ICE.collecting) iceStartCollect();
   else iceStopCollect();
 }
 
 function iceStartCollect() {
-  ICE.collecting = true;
-  ICE.angleData = []; ICE.forceData = []; ICE.timeData = [];
-  ICE.rpmHistory = [];
-  ICE.simAngle = 0; ICE.simTime = 0; ICE.lastBucket = -1;
+  ICE.collecting  = true;
+  ICE.angleData   = []; ICE.cumAngleData = []; ICE.forceData = []; ICE.timeData = []; ICE.camData = [];
+  ICE.rpmHistory  = [];
+  ICE.lastBucket  = -1;
+  ICE._prevLen    = 0;
 
   const btn = document.getElementById('ice-btn-collect');
   btn.textContent = '■ STOP COLLECT'; btn.classList.add('running');
-  setStatus('ICE acquisition running…', 'info');
+  setStatus('ICE acquisition running — waiting for backend data…', 'info');
 
-  // Duration-based auto-stop
+  // Auto-stop
   const dur = parseInt(document.getElementById('ice-duration').value) || 30;
   if (document.getElementById('ice-autostop').checked) {
-    setTimeout(() => { if (ICE.collecting) iceStopCollect(); }, dur * 1000);
+    ICE._autoStop = setTimeout(() => { if (ICE.collecting) iceStopCollect(); }, dur * 1000);
   }
 
-  // Trigger handling
   const trigger = document.getElementById('ice-trigger').value;
   if (trigger === 'zero') {
-    // Wait for 0° crossing — poll until angle < 5° then start sim
-    toast('Waiting for 0° trigger…', 'info');
-    const waitTimer = setInterval(() => {
-      const a = iceCorrectedAngle(ICE.simAngle);
-      if (a < 5) { clearInterval(waitTimer); iceRunSim(); }
-      ICE.simAngle = (ICE.simAngle + 1) % 360;
-      iceUpdateRunningEncoder(ICE.simAngle);
-    }, 20);
+    toast('Waiting for 0° crossing…', 'info');
+    ICE._triggerPoll = setInterval(async () => {
+      try {
+        const d = await (await fetch('/api/data')).json();
+        const enc1 = d.enc && d.enc.ENC1;
+        if (enc1 && enc1.length > 0) {
+          const a = ((enc1[enc1.length - 1] % ICE.ppr) / ICE.ppr) * 360;
+          if (a < 8 || a > 352) {
+            clearInterval(ICE._triggerPoll); ICE._triggerPoll = null;
+            toast('0° trigger — collecting', 'ok');
+            iceStartPolling();
+          }
+        }
+      } catch {}
+    }, 100);
   } else {
-    iceRunSim();
+    iceStartPolling();
   }
 }
 
-function iceRunSim() {
-  // Replace this with real serial polling:
-  //   poll /api/data every N ms, extract IC1 for encoder + selected ADC for force
-  ICE.simTimer = setInterval(iceSimTick, 40); // ~25 Hz sim
+function iceStartPolling() {
+  ICE._pollCounter = 0;
+  ICE._pollTimer = setInterval(iceFetchAndProcess, 80);
 }
 
-function iceSimTick() {
-  ICE.simTime += 0.04;
-  ICE.simAngle = (ICE.simAngle + 4.32) % 360;  // ~10.8 RPM
+async function iceFetchAndProcess() {
+  if (!ICE.collecting) return;
+  try {
+    // ── Source: dummy file OR real backend ──────────────────
+    let enc1, ic1, forceRaw, camRaw = [], adcRate;
+    if (ICE.demoMode && typeof ICE_DUMMY !== 'undefined') {
+      enc1     = ICE_DUMMY.enc.ENC1;
+      ic1      = ICE_DUMMY.enc.IC1;
+      forceRaw = ICE_DUMMY.adc[ICE.channelForce] || ICE_DUMMY.adc['ADC1_CH1'];
+      camRaw   = ICE_DUMMY.di  && ICE_DUMMY.di['DI_CH1'] ? ICE_DUMMY.di['DI_CH1'] : [];
+      adcRate  = ICE_DUMMY.sampling_speed_adc || 5000;
+    } else {
+      const d  = await (await fetch('/api/data')).json();
+      enc1     = (d.enc && d.enc.ENC1) ? d.enc.ENC1 : [];
+      ic1      = (d.enc && d.enc.IC1)  ? d.enc.IC1  : [];
+      forceRaw = (d.adc && d.adc[ICE.channelForce]) ? d.adc[ICE.channelForce] : [];
+      camRaw   = (d.di  && d.di[ICE.channelCam])    ? d.di[ICE.channelCam]    : [];
+      adcRate  = d.sampling_speed_adc || 5000;
 
-  // Simulate force transducer (sinusoidal, 0.28–0.32 V)
-  const a = ICE.simAngle * Math.PI / 180;
-  const forceV = 0.300 + 0.008 * Math.sin(2 * a) + 0.003 * Math.sin(4 * a)
-               + 0.001 * (Math.random() - 0.5);
+      if (enc1.length === 0 && forceRaw.length === 0) {
+        setStatus('ICE: no data from backend — is collection running?', 'err');
+        return;
+      }
+    }
 
-  ICE.angleData.push(ICE.simAngle);
-  ICE.forceData.push(forceV);
-  ICE.timeData.push(ICE.simTime);
+    // Co-sampled arrays — use shorter safe window, drip-feed at 300 ms intervals
+    const available = Math.min(
+      enc1.length   > 0 ? enc1.length   : forceRaw.length,
+      forceRaw.length > 0 ? forceRaw.length : enc1.length
+    );
+    // In demo mode stream 300 new samples per tick so it feels live
+    const chunkMax  = ICE.demoMode ? 40 : available;
+    const newEnd    = Math.min(ICE._prevLen + chunkMax, available);
+    if (newEnd <= ICE._prevLen) return;
 
-  // Live update
-  iceUpdateRunningEncoder(ICE.simAngle);
+    for (let i = ICE._prevLen; i < newEnd; i++) {
+      const rawCount = enc1.length > 0 ? enc1[i] : i;
+      const angle    = ((rawCount % ICE.ppr) / ICE.ppr) * 360;         // 0–360° wrapped
+      const cumAngle = (rawCount / ICE.ppr) * 360;                      // unbounded
+      const forceV   = forceRaw.length > 0
+        ? (forceRaw[i] / 65535.0) * ICE.voltageRef
+        : 0;
+      ICE.angleData.push(angle);
+      ICE.cumAngleData.push(cumAngle);
+      ICE.forceData.push(forceV);
+      ICE.timeData.push(i / adcRate);
+      ICE.camData.push(camRaw.length > i ? camRaw[i] : 0);
+    }
+    ICE._prevLen = newEnd;
 
-  // Track RPM
-  ICE.rpmHistory.push({ t: ICE.simTime, a: ICE.simAngle });
-  if (ICE.rpmHistory.length > 50) ICE.rpmHistory.shift();
-  if (ICE.rpmHistory.length > 2) {
-    const oldest = ICE.rpmHistory[0];
-    const newest = ICE.rpmHistory[ICE.rpmHistory.length - 1];
-    const revs = (newest.a - oldest.a + 360 * 50) % (360 * 50) / 360;
-    const dt = newest.t - oldest.t;
-    const rpm = dt > 0 ? (revs / dt) * 60 : 0;
-    document.getElementById('ice-rpm-display').textContent = Math.round(rpm);
-  }
+    // Stop demo automatically when all dummy data consumed
+    if (ICE.demoMode && ICE._prevLen >= available) {
+      iceStopCollect();
+      toast('Demo playback complete', 'ok');
+      return;
+    }
 
-  document.getElementById('ice-sample-count').textContent = ICE.angleData.length;
+    if (ICE.angleData.length > 0) {
+      iceUpdateRunningEncoder(ICE.angleData[ICE.angleData.length - 1]);
+    }
 
-  // Refresh plots every ~30 ticks
-  if (ICE.angleData.length % 30 === 0) {
-    iceRenderTimeSeries();
-    iceRenderAngleSeries();
-    iceRenderBuckets();
+    // ── RPM from IC1 (32-bit 200 MHz timer captures) ────────
+    if (ic1.length >= ICE.ppr + 1) {
+      const older = ic1[ic1.length - ICE.ppr - 1];
+      const newer = ic1[ic1.length - 1];
+      const ticks = newer >= older ? newer - older : (0xFFFFFFFF - older + newer + 1);
+      const revSec = ticks / ICE_TIMER_CLK;
+      if (revSec > 0)
+        document.getElementById('ice-rpm-display').textContent = Math.round(60 / revSec);
+    } else if (ic1.length >= 2) {
+      const ticks  = ic1[ic1.length - 1] - ic1[0];
+      const pulses = ic1.length - 1;
+      const revSec = (ticks / ICE_TIMER_CLK) * (ICE.ppr / pulses);
+      if (revSec > 0)
+        document.getElementById('ice-rpm-display').textContent = '~' + Math.round(60 / revSec);
+    }
+
+    document.getElementById('ice-sample-count').textContent = ICE.angleData.length;
+
+    // Gauge updates every poll (80ms); plots every 5th poll (~400ms)
+    if (ICE._pollCounter % 5 === 0) {
+      iceRenderAllPlots();
+    }
+
+  } catch(e) {
+    console.warn('ICE poll:', e.message);
   }
 }
 
 function iceStopCollect() {
   ICE.collecting = false;
-  clearInterval(ICE.simTimer); ICE.simTimer = null;
+  clearInterval(ICE._pollTimer);   ICE._pollTimer   = null;
+  clearInterval(ICE._triggerPoll); ICE._triggerPoll = null;
+  clearTimeout(ICE._autoStop);     ICE._autoStop    = null;
+
   const btn = document.getElementById('ice-btn-collect');
   btn.textContent = '▶ START COLLECT'; btn.classList.remove('running');
-  setStatus('ICE acquisition stopped — ' + ICE.angleData.length + ' samples', 'ok');
-  toast('Stopped — ' + ICE.angleData.length + ' samples captured', 'ok');
-  // Final render
-  iceRenderTimeSeries(); iceRenderAngleSeries(); iceRenderBuckets();
+  setStatus(`ICE stopped — ${ICE.angleData.length} samples`, 'ok');
+  toast(`${ICE.angleData.length} samples captured`, 'ok');
+
+  ICE._pollCounter = 0;
+  iceRenderAllPlots();
+}
+
+/* ── Small plot layout helper ────────────────────────────────── */
+function iceSmallLayout(xtitle, ytitle, yrange) {
+  return {
+    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    autosize:true, font:{family:'JetBrains Mono'},
+    margin:{l:44,r:6,t:4,b:32},
+    xaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:8}, automargin:true,
+            title:{text:xtitle||'', font:{size:8,color:'#4a6070'}} },
+    yaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:8}, automargin:true,
+            title:{text:ytitle||'', font:{size:8,color:'#4a6070'}},
+            autorange: !yrange, range: yrange||undefined },
+    showlegend:false
+  };
+}
+
+const ICE_ALL_PLOTS = [
+  'ice-time-plot','ice-angle-plot',
+  'ice-plt-enc-angle','ice-plt-force-time','ice-plt-cam',
+  'ice-plt-vel-bucket','ice-plt-force-bucket','ice-plt-pneumatic',
+  'ice-plt-start-idx','ice-plt-ssd',
+  'ice-cal-enc-plot','ice-cal-tdc-plot'
+];
+
+function iceRenderAllPlots() {
+  iceRenderTimeSeries();
+  iceRenderAngleSeries();
+  iceRenderRow1();
+  iceRenderRow2();
+  iceRenderRow3();
+}
+
+function iceRenderRow1() {
+  const n = ICE.angleData.length; if (n===0) return;
+  const step = Math.max(1,Math.floor(n/1500));
+  const t=[],ang=[],fv=[],cam=[];
+  for (let i=0;i<n;i+=step) {
+    t.push(ICE.timeData[i]);
+    ang.push(iceCorrectedAngle(ICE.angleData[i]));
+    fv.push(ICE.forceData[i]);
+    cam.push(ICE.camData&&ICE.camData.length>i ? ICE.camData[i] : 0);
+  }
+  // Shared time-series layout — tight margins, autosize, no bleed
+  const tLayout = (ytitle, yrange) => ({
+    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    autosize:true, font:{family:'JetBrains Mono'},
+    margin:{l:40,r:4,t:4,b:28},
+    showlegend:false,
+    xaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            autorange:true,
+            title:{text:'Time (s)',standoff:2,font:{size:7,color:'#4a6070'}} },
+    yaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            title:{text:ytitle,standoff:2,font:{size:7,color:'#4a6070'}},
+            autorange: !yrange, range: yrange||undefined }
+  });
+  // Encoder angle: cumulative (unbounded) so multi-revolution runs are visible
+  const cumAng = [];
+  { const step2 = Math.max(1,Math.floor(ICE.cumAngleData.length/1500));
+    for (let i=0;i<ICE.cumAngleData.length;i+=step2) cumAng.push(ICE.cumAngleData[i]); }
+  Plotly.react('ice-plt-enc-angle',
+    [{x:t,y:cumAng.length?cumAng:ang,mode:'lines',line:{color:'#00c8e8',width:1.2}}],
+    tLayout('Crank Angle (°)',null), ICE_PLY_CFG);  // null = autorange y
+  Plotly.react('ice-plt-force-time',
+    [{x:t,y:fv,mode:'lines',line:{color:'#ffb300',width:1.2}}],
+    tLayout('Force Trans. (V)'), ICE_PLY_CFG);
+  Plotly.react('ice-plt-cam',
+    [{x:t,y:cam,mode:'lines',line:{color:'#00e090',width:1.2},fill:'tozeroy',fillcolor:'rgba(0,224,144,0.08)'}],
+    tLayout('Cam State',[-0.2,2.2]), ICE_PLY_CFG);
+}
+
+function iceRenderRow2() {
+  const n=ICE.angleData.length, NUM=36;
+  const calOk=ICE.calSlope!==null;
+  const velSums=new Float64Array(NUM),velCounts=new Uint32Array(NUM);
+  const fvSums=new Float64Array(NUM),fvCounts=new Uint32Array(NUM);
+  for (let i=1;i<n;i++) {
+    const b=Math.min(Math.floor(iceCorrectedAngle(ICE.angleData[i])/10),NUM-1);
+    const dtheta=Math.abs(iceCorrectedAngle(ICE.angleData[i])-iceCorrectedAngle(ICE.angleData[i-1]));
+    const dt=ICE.timeData[i]-ICE.timeData[i-1];
+    if(dt>0){velSums[b]+=dtheta/dt;velCounts[b]++;}
+    fvSums[b]+=ICE.forceData[i];fvCounts[b]++;
+  }
+  const xl=Array.from({length:NUM},(_,i)=>i*10);
+  const avgVel=xl.map((_,i)=>velCounts[i]>0?velSums[i]/velCounts[i]:null);
+  const avgFv=xl.map((_,i)=>fvCounts[i]>0?(calOk?iceVoltageToTorque(fvSums[i]/fvCounts[i]):fvSums[i]/fvCounts[i]):null);
+  const icCol=xl.map(x=>{
+    if (ICE.selection && x>=ICE.selection.a0 && x<ICE.selection.a1) return ICE_SEL_COLOR;
+    return ICE.icEnabled&&x>=ICE.icEnableAngle&&x<ICE.icEnableAngle+ICE.icDuration?'#00e090':'#00c8e8';
+  });
+  const icColF=xl.map(x=>{
+    if (ICE.selection) return (x>=ICE.selection.a0&&x<ICE.selection.a1) ? ICE_SEL_COLOR : '#ffb300';
+    return ICE.icEnabled&&x>=ICE.icEnableAngle&&x<ICE.icEnableAngle+ICE.icDuration?'#00e090':'#ffb300';
+  });
+
+  // Bucket axis — explicit tickvals every 60° to prevent label crowding
+  const bTicks = [0,30,60,90,120,150,180,210,240,270,300,330,360];
+  const bAxis = () => ({
+    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    autosize:true, font:{family:'JetBrains Mono'},
+    margin:{l:40,r:4,t:4,b:28}, bargap:0.08, showlegend:false,
+    xaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            title:{text:'Crank Angle (°)',standoff:2,font:{size:7,color:'#4a6070'}},
+            range:[-5,365], tickvals:bTicks },
+    yaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            autorange:true }
+  });
+
+  const bv=bAxis(); bv.yaxis.title={text:'Avg Vel (°/s)',standoff:2,font:{size:7,color:'#4a6070'}};
+  Plotly.react('ice-plt-vel-bucket',
+    [{x:xl,y:avgVel,type:'bar',marker:{color:icCol}}], bv, ICE_PLY_CFG);
+
+  const bf=bAxis(); bf.yaxis.title={text:calOk?'Avg Torque (N·m)':'Avg Force (V)',standoff:2,font:{size:7,color:'#4a6070'}};
+  Plotly.react('ice-plt-force-bucket',
+    [{x:xl,y:avgFv,type:'bar',marker:{color:icColF}}], bf, ICE_PLY_CFG);
+
+  const valveY=xl.map(x=>ICE.icEnabled&&x>=ICE.icEnableAngle&&x<ICE.icEnableAngle+ICE.icDuration?1:0);
+  const bpn=bAxis(); bpn.yaxis.title={text:'Valve State',standoff:2,font:{size:7,color:'#4a6070'}};
+  bpn.yaxis.autorange=false; bpn.yaxis.range=[-0.2,1.4]; delete bpn.bargap;
+  Plotly.react('ice-plt-pneumatic',
+    [{x:xl,y:valveY,mode:'lines',line:{color:'#ff4757',width:2,shape:'hv'},
+      fill:'tozeroy',fillcolor:'rgba(255,71,87,0.12)'}],
+    bpn, ICE_PLY_CFG);
+}
+
+function iceRenderRow3() {
+  const n=ICE.angleData.length, NUM=36;
+  const startIdx=new Int32Array(NUM).fill(-1);
+  const fvSums=new Float64Array(NUM),fvSums2=new Float64Array(NUM),fvCounts=new Uint32Array(NUM);
+  for (let i=0;i<n;i++) {
+    const b=Math.min(Math.floor(iceCorrectedAngle(ICE.angleData[i])/10),NUM-1);
+    if(startIdx[b]<0)startIdx[b]=i;
+    fvSums[b]+=ICE.forceData[i];fvSums2[b]+=ICE.forceData[i]*ICE.forceData[i];fvCounts[b]++;
+  }
+  const xl=Array.from({length:NUM},(_,i)=>i*10);
+  const starts=xl.map((_,i)=>startIdx[i]>=0?startIdx[i]:null);
+  const ssds=xl.map((_,i)=>{
+    if(fvCounts[i]<2)return null;
+    const mean=fvSums[i]/fvCounts[i];
+    return Math.sqrt(Math.max(0,fvSums2[i]/fvCounts[i]-mean*mean))/Math.sqrt(fvCounts[i]);
+  });
+
+  const bTicks = [0,30,60,90,120,150,180,210,240,270,300,330,360];
+  const bAxis = () => ({
+    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+    autosize:true, font:{family:'JetBrains Mono'},
+    margin:{l:40,r:4,t:4,b:28}, bargap:0.08, showlegend:false,
+    xaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            title:{text:'Crank Angle (°)',standoff:2,font:{size:7,color:'#4a6070'}},
+            range:[-5,365], tickvals:bTicks },
+    yaxis:{ color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+            tickfont:{family:'JetBrains Mono',size:7}, automargin:false,
+            autorange:true }
+  });
+
+  const si=bAxis(); si.yaxis.title={text:'Index #',standoff:2,font:{size:7,color:'#4a6070'}};
+  const r3Col = xl.map(x => ICE.selection && x>=ICE.selection.a0 && x<ICE.selection.a1 ? ICE_SEL_COLOR : '#8e44ad');
+  const r3ColSSD = xl.map(x => ICE.selection && x>=ICE.selection.a0 && x<ICE.selection.a1 ? ICE_SEL_COLOR : '#e67e22');
+  Plotly.react('ice-plt-start-idx',
+    [{x:xl,y:starts,type:'bar',marker:{color:r3Col}}], si, ICE_PLY_CFG);
+
+  const sd=bAxis(); sd.yaxis.title={text:'SSD Mean (V)',standoff:2,font:{size:7,color:'#4a6070'}};
+  Plotly.react('ice-plt-ssd',
+    [{x:xl,y:ssds,type:'bar',marker:{color:r3ColSSD}}], sd, ICE_PLY_CFG);
+}
+
+function iceRenderBuckets() { iceRenderRow2(); iceRenderRow3(); }
+
+/* ── Calibration encoder ──────────────────────────────────── */
+let iceCalEncData=[], iceCalEncTimer=null, iceCalEncCollecting=false;
+
+function iceToggleCalEncoder() {
+  if (!iceCalEncCollecting) {
+    iceCalEncCollecting=true; iceCalEncData=[];
+    const btn=document.getElementById('ice-cal-enc-btn');
+    btn.textContent='■ Stop Collecting';
+    btn.classList.remove('btn-warn'); btn.classList.add('btn-danger');
+    const ms=parseInt(document.getElementById('ice-cal-enc-sample').value)||100;
+    iceCalEncTimer=setInterval(iceCalEncTick,ms);
+  } else {
+    clearInterval(iceCalEncTimer); iceCalEncTimer=null; iceCalEncCollecting=false;
+    const btn=document.getElementById('ice-cal-enc-btn');
+    btn.textContent='● Collect Encoder Data';
+    btn.classList.add('btn-warn'); btn.classList.remove('btn-danger');
+    iceRenderCalEncPlots();
+  }
+}
+
+async function iceCalEncTick() {
+  try {
+    let enc1val=0, forceV=0;
+    if (ICE.demoMode && typeof ICE_DUMMY!=='undefined') {
+      const idx=iceCalEncData.length % ICE_DUMMY.enc.ENC1.length;
+      enc1val=ICE_DUMMY.enc.ENC1[idx];
+      forceV=(ICE_DUMMY.adc['ADC1_CH1'][idx]/65535.0)*ICE.voltageRef;
+    } else {
+      const d=await(await fetch('/api/data')).json();
+      const e1=d.enc&&d.enc.ENC1; const fa=d.adc&&d.adc[ICE.channelForce];
+      enc1val=e1&&e1.length?e1[e1.length-1]:0;
+      forceV=fa&&fa.length?(fa[fa.length-1]/65535.0)*ICE.voltageRef:0;
+    }
+    const angle=((enc1val%ICE.ppr)/ICE.ppr)*360;
+    const ms=parseInt(document.getElementById('ice-cal-enc-sample').value)||100;
+    const t=iceCalEncData.length*ms/1000;
+    iceCalEncData.push({t,angle,forceV});
+    document.getElementById('ice-cal-enc-val').textContent=angle.toFixed(1)+'°';
+    document.getElementById('ice-cal-live-volt').textContent=forceV.toFixed(5)+' V';
+    try {
+      const ref=parseFloat(document.getElementById('ice-cal-ref-input').value)||0;
+      document.getElementById('ice-cal-ref-reading').textContent=(((angle-ref)%360+360)%360).toFixed(1)+'°';
+    } catch {}
+    if(iceCalEncData.length%5===0) iceRenderCalEncPlots();
+  } catch(e){ console.warn('Cal enc:',e.message); }
+}
+
+function iceSetCalEncoderRef() {
+  if(!iceCalEncData.length){toast('No encoder data yet','err');return;}
+  const a=iceCalEncData[iceCalEncData.length-1].angle;
+  document.getElementById('ice-cal-ref-input').value=a.toFixed(1);
+  toast('Ref set to '+a.toFixed(1)+'°','ok');
+  iceRenderCalEncPlots();
+}
+
+function iceRenderCalEncPlots() {
+  const n=iceCalEncData.length; if(!n) return;
+  const t=iceCalEncData.map(p=>p.t);
+  const ang=iceCalEncData.map(p=>p.angle);
+  let ref=0;
+  try{ref=parseFloat(document.getElementById('ice-cal-ref-input').value)||0;}catch{}
+  const refAng=ang.map(a=>((a-ref)%360+360)%360);
+  const lay={...iceSmallLayout('Time','Amplitude')};
+  Plotly.react('ice-cal-enc-plot',
+    [{x:t,y:ang,mode:'lines',line:{color:'#00c8e8',width:1.5}}],
+    {...lay,yaxis:{...lay.yaxis,range:[0,400]}},ICE_PLY_CFG);
+  Plotly.react('ice-cal-tdc-plot',
+    [{x:t,y:refAng,mode:'lines',line:{color:'#00e090',width:1.5}}],
+    {...lay,yaxis:{...lay.yaxis,range:[0,360]}},ICE_PLY_CFG);
 }
 
 /* ── Plot Renderers ───────────────────────────────────────── */
-const ICE_PLY = (t) => ({
-  ...PLY.layout(t),
-  margin: {l:48, r:12, t:20, b:40}
-});
+// Shared axis base — no hard-coded ranges, Plotly auto-scales to real data
+const ICE_BASE = {
+  paper_bgcolor: 'rgba(0,0,0,0)',
+  plot_bgcolor:  'rgba(0,0,0,0)',
+  font: { family: 'JetBrains Mono' },
+  autosize: true,
+};
+const ICE_AXIS = {
+  color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+  tickfont:{ family:'JetBrains Mono', size:9 },
+  automargin: true,
+};
+
+/* ══════════════════════════════════════════════════════════
+   ANGLE-SERIES SELECTION & CROSS-PLOT HIGHLIGHTING
+   ══════════════════════════════════════════════════════════ */
+
+ICE.selection = null;          // { a0, a1 } crank angle range in degrees
+ICE.selectMode = false;
+const ICE_SEL_COLOR = '#f368e0';  // single highlight color for all selection indicators
+
+function iceToggleSelectMode() {
+  ICE.selectMode = !ICE.selectMode;
+  const btn = document.getElementById('ice-select-btn');
+  if (ICE.selectMode) {
+    btn.style.background = 'rgba(0,200,232,0.12)';
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.color = 'var(--accent)';
+    btn.textContent = '⬚ SELECTING…';
+    btn.style.background = 'rgba(0,200,232,0.2)';
+    btn.style.borderColor = 'var(--accent)';
+    btn.style.color = 'var(--accent)';
+    // Switch angle plot to box-select dragmode
+    Plotly.relayout('ice-angle-plot', { dragmode: 'select' });
+    const hint = document.getElementById('ice-sel-hint');
+    if (hint) hint.style.display = 'block';
+    toast('Drag on the angle series to select a crank angle range', 'info');
+  } else {
+    btn.style.background = 'rgba(0,200,232,0.08)';
+    btn.style.borderColor = 'rgba(0,200,232,0.4)';
+    btn.style.color = 'var(--accent)';
+    btn.textContent = '⬚ SELECT RANGE';
+    Plotly.relayout('ice-angle-plot', { dragmode: 'pan' });
+    const hint = document.getElementById('ice-sel-hint');
+    if (hint) hint.style.display = 'none';
+  }
+}
+
+function iceClearSelection() {
+  ICE.selection = null;
+  ICE.selectMode = false;
+  const btn = document.getElementById('ice-select-btn');
+  btn.style.background = 'transparent';
+  btn.style.borderColor = 'var(--border)';
+  btn.style.color = 'var(--text-dim)';
+  btn.textContent = '⬚ SELECT RANGE';
+  document.getElementById('ice-clear-sel-btn').style.display = 'none';
+  document.getElementById('ice-sel-label').textContent = '';
+  const _h = document.getElementById('ice-sel-hint'); if(_h) _h.style.display='none';
+  // Re-render everything without highlights
+  Plotly.relayout('ice-angle-plot', { dragmode: 'pan' });
+  iceRenderAllPlots();
+  toast('Selection cleared', 'info');
+}
+
+function iceAttachSelectionListeners() {
+  const el = document.getElementById('ice-angle-plot');
+  if (!el) return;
+
+  // Fires when user completes a box/lasso select on the angle plot
+  el.on('plotly_selected', (eventData) => {
+    if (!eventData || !eventData.range) {
+      // Lasso select — use points' x extent
+      if (!eventData || !eventData.points || eventData.points.length === 0) return;
+      const xs = eventData.points.map(p => p.x);
+      ICE.selection = { a0: Math.min(...xs), a1: Math.max(...xs) };
+    } else {
+      ICE.selection = { a0: eventData.range.x[0], a1: eventData.range.x[1] };
+    }
+    // Clamp to 0-360
+    ICE.selection.a0 = Math.max(0, Math.min(360, ICE.selection.a0));
+    ICE.selection.a1 = Math.max(0, Math.min(360, ICE.selection.a1));
+    if (ICE.selection.a0 > ICE.selection.a1) {
+      [ICE.selection.a0, ICE.selection.a1] = [ICE.selection.a1, ICE.selection.a0];
+    }
+
+    // Update UI
+    const label = `${ICE.selection.a0.toFixed(0)}° – ${ICE.selection.a1.toFixed(0)}°`;
+    document.getElementById('ice-sel-label').textContent = label;
+    document.getElementById('ice-clear-sel-btn').style.display = 'inline-block';
+    const btn = document.getElementById('ice-select-btn');
+    btn.style.background = 'rgba(243,104,224,0.12)';
+    btn.style.borderColor = '#f368e0';
+    btn.style.color = '#f368e0';
+    btn.textContent = '⬚ SELECT RANGE';
+    ICE.selectMode = false;
+    Plotly.relayout('ice-angle-plot', { dragmode: 'pan' });
+
+    // Apply highlights
+    iceApplyHighlights();
+    toast(`Selected ${label}`, 'ok');
+  });
+
+  el.on('plotly_deselect', () => {
+    // Only auto-clear if we didn't just set a selection
+  });
+}
+
+function iceApplyHighlights() {
+  if (!ICE.selection || ICE.angleData.length === 0) return;
+  const { a0, a1 } = ICE.selection;
+
+  // ── Angle series: add rect shape + highlight selected points ──────────────
+  iceRenderAngleSeries();   // redraws with selection shape
+
+  // ── Time series: add shaded vertical bands for selected angle windows ──────
+  iceRenderTimeSeries();    // redraws with highlighted traces
+
+  // ── Bucket plots: recolor bars in selected angle range ────────────────────
+  iceRenderRow2();
+  iceRenderRow3();
+}
+
+function iceAnglesInSelection(angle) {
+  if (!ICE.selection) return false;
+  return angle >= ICE.selection.a0 && angle <= ICE.selection.a1;
+}
 
 function iceRenderTimeSeries() {
   const n = ICE.angleData.length;
   if (n === 0) return;
-  const maxPts = 1200;
-  const step = Math.max(1, Math.floor(n / maxPts));
-  const t = [], a = [], f = [], torq = [];
+  const step  = Math.max(1, Math.floor(n / 2000));
+  const t=[], a=[], f=[], torq=[];
   const calOk = ICE.calSlope !== null;
+
   for (let i = 0; i < n; i += step) {
     t.push(ICE.timeData[i]);
     a.push(iceCorrectedAngle(ICE.angleData[i]));
@@ -1740,26 +2377,53 @@ function iceRenderTimeSeries() {
     if (calOk) torq.push(iceVoltageToTorque(ICE.forceData[i]));
   }
 
+  // Collect selected time windows for amber overlay
+  const selT=[], selF=[], selTorq=[];
+  for (let j=0;j<t.length;j++) {
+    if (ICE.selection && iceAnglesInSelection(a[j])) {
+      selT.push(t[j]); selF.push(f[j]); if(calOk)selTorq.push(torq[j]);
+    }
+  }
+
+  // All lines stay full-color; selected segments get amber marker overlay on top
   const traces = [
     { x:t, y:f, mode:'lines', name:'Force (V)',
-      line:{color:'#ffb300',width:1.2}, yaxis:'y' },
+      line:{color:'#ffb300', width:1.5}, yaxis:'y1' },
     { x:t, y:a, mode:'lines', name:'Angle (°)',
-      line:{color:'#00c8e8',width:1}, yaxis:'y2' },
+      line:{color:'#00c8e8', width:1, dash:'dot'}, yaxis:'y2' },
   ];
-  if (calOk) traces.push(
+  if (calOk) traces.splice(1, 0,
     { x:t, y:torq, mode:'lines', name:'Torque (N·m)',
-      line:{color:'#ff4757',width:1.2}, yaxis:'y' }
+      line:{color:'#ff4757', width:1.5}, yaxis:'y1' }
   );
+  if (ICE.selection && selT.length > 0) {
+    traces.push({ x:selT, y:selF, mode:'markers', name:'Sel. Force',
+      marker:{color:ICE_SEL_COLOR,size:5,symbol:'circle',line:{color:'#fff',width:1}}, yaxis:'y1', showlegend:false });
+    if (calOk && selTorq.length)
+      traces.push({ x:selT, y:selTorq, mode:'markers', name:'Sel. Torque',
+        marker:{color:ICE_SEL_COLOR,size:5,symbol:'circle',line:{color:'#fff',width:1}}, yaxis:'y1', showlegend:false });
+  }
 
   Plotly.react('ice-time-plot', traces, {
-    ...ICE_PLY(''),
-    xaxis:{...PLY.layout().xaxis, title:{text:'Time (s)',font:{size:9,color:'#4a6070'}}},
-    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Force V / Torque N·m':'Force (V)',font:{size:9,color:'#ffb300'}}},
-    yaxis2:{overlaying:'y', side:'right', color:'#00c8e8',
-             gridcolor:'rgba(0,200,232,0.05)',
-             tickfont:{family:'JetBrains Mono',size:8,color:'#00c8e8'},
-             title:{text:'Angle (°)',font:{size:9,color:'#00c8e8'}}},
-    showlegend:true, legend:{font:{color:'#b8ccd8',size:8},bgcolor:'rgba(0,0,0,0)',x:0,y:1},
+    ...ICE_BASE,
+    autosize: true,
+    margin:{l:46,r:46,t:6,b:32},
+    xaxis: { ...ICE_AXIS,
+      title:{ text:'Time (s)', font:{size:9,color:'#4a6070'} },
+      autorange: true },
+    yaxis: { ...ICE_AXIS,
+      title:{ text: calOk ? 'Force (V) / Torque (N·m)' : 'Force Voltage (V)',
+              font:{size:9,color:'#ffb300'} },
+      color:'#ffb300', autorange: true },
+    yaxis2: { ...ICE_AXIS,
+      overlaying:'y', side:'right',
+      title:{ text:'Crank Angle (°)', font:{size:9,color:'#00c8e8'} },
+      color:'#00c8e8', gridcolor:'rgba(0,200,232,0.04)',
+      tickfont:{ family:'JetBrains Mono', size:9, color:'#00c8e8' },
+      range:[0, 360], fixedrange: true },
+    showlegend: true,
+    legend:{ font:{color:'#b8ccd8',size:9}, bgcolor:'rgba(0,0,0,0)',
+             x:0.01, y:0.99, xanchor:'left', yanchor:'top' },
   }, PLY.config);
 }
 
@@ -1767,74 +2431,109 @@ function iceRenderAngleSeries() {
   const n = ICE.angleData.length;
   if (n === 0) return;
   const calOk = ICE.calSlope !== null;
-  const step = Math.max(1, Math.floor(n / 1500));
-  const angles = [], yvals = [];
+  const step  = Math.max(1, Math.floor(n / 2000));
+  const ax=[], ay=[];
+
   for (let i = 0; i < n; i += step) {
-    angles.push(iceCorrectedAngle(ICE.angleData[i]));
-    yvals.push(calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i]);
+    ax.push(iceCorrectedAngle(ICE.angleData[i]));
+    ay.push(calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i]);
   }
 
-  const traces = [{
-    x: angles, y: yvals,
-    mode: 'markers', type: 'scatter',
-    marker: { color:'#00e090', size:3, opacity:0.65 },
-    name: calOk ? 'Torque (N·m)' : 'Force (V)'
-  }];
-
-  // IC engine injection window
   const shapes = [];
   if (ICE.icEnabled) {
     shapes.push({
       type:'rect', xref:'x', yref:'paper',
-      x0: ICE.icEnableAngle, x1: Math.min(360, ICE.icEnableAngle + ICE.icDuration),
+      x0: ICE.icEnableAngle,
+      x1: Math.min(360, ICE.icEnableAngle + ICE.icDuration),
       y0:0, y1:1,
       fillcolor:'rgba(0,224,144,0.07)',
-      line:{color:'#00e090',width:1,dash:'dot'}
+      line:{color:'#00e090', width:1, dash:'dot'}
+    });
+  }
+  // Selection rectangle on angle series
+  if (ICE.selection) {
+    shapes.push({
+      type:'rect', xref:'x', yref:'paper',
+      x0: ICE.selection.a0, x1: ICE.selection.a1,
+      y0:0, y1:1,
+      fillcolor:'rgba(255,179,0,0.10)',
+      line:{color:'var(--amber)', width:1.5}
     });
   }
 
+  // Full-brightness base; selected points rendered amber on top
+  const selTrace = { x:[], y:[] };
+  for (let i=0; i<ax.length; i++) {
+    if (ICE.selection && iceAnglesInSelection(ax[i])) {
+      selTrace.x.push(ax[i]); selTrace.y.push(ay[i]);
+    }
+  }
+  const traces = [
+    { x:ax, y:ay, mode:'markers', type:'scatter',
+      marker:{ color:'#00e090', size:3, opacity:0.7 },
+      name: calOk ? 'Torque (N·m)' : 'Force (V)', showlegend:false },
+  ];
+  if (ICE.selection && selTrace.x.length > 0) {
+    traces.push({ x:selTrace.x, y:selTrace.y, mode:'markers', type:'scatter',
+      marker:{ color:ICE_SEL_COLOR, size:5, opacity:1.0 },
+      name:'Selected', showlegend:false });
+  }
+
   Plotly.react('ice-angle-plot', traces, {
-    ...ICE_PLY(''),
-    xaxis:{...PLY.layout().xaxis, title:{text:'Crank Angle (°)',font:{size:9,color:'#4a6070'}}, range:[-5,365]},
-    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Torque (N·m)':'Force Voltage (V)',font:{size:9,color:'#4a6070'}}},
+    ...ICE_BASE,
+    autosize: true,
+    margin:{l:46,r:8,t:6,b:32},
+    xaxis:{ ...ICE_AXIS,
+      title:{ text:'Crank Angle (°)', font:{size:9,color:'#4a6070'} },
+      autorange:true, dtick:30 },
+    yaxis:{ ...ICE_AXIS,
+      title:{ text: calOk ? 'Torque (N·m)' : 'Force Voltage (V)',
+              font:{size:9,color:'#4a6070'} },
+      autorange: true },         // y auto-scales to actual data range
     shapes, showlegend:false,
-  }, PLY.config);
+  }, { ...PLY.config, scrollZoom:true });
 }
 
 function iceRenderBuckets() {
-  const n = ICE.angleData.length;
+  const n   = ICE.angleData.length;
   const NUM = 36;
-  const sums  = new Float64Array(NUM);
+  const sums   = new Float64Array(NUM);
   const counts = new Uint32Array(NUM);
+  const calOk  = ICE.calSlope !== null;
 
   for (let i = 0; i < n; i++) {
-    const b = Math.min(Math.floor(iceCorrectedAngle(ICE.angleData[i]) / 10), NUM-1);
-    const calOk = ICE.calSlope !== null;
-    sums[b]  += calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i];
+    const b = Math.min(Math.floor(iceCorrectedAngle(ICE.angleData[i]) / 10), NUM - 1);
+    sums[b]   += calOk ? iceVoltageToTorque(ICE.forceData[i]) : ICE.forceData[i];
     counts[b]++;
   }
 
-  const xLabels = Array.from({length:NUM}, (_,i) => i*10);
-  const avgs = Array.from({length:NUM}, (_,i) => counts[i]>0 ? sums[i]/counts[i] : 0);
-
-  // Color bars inside IC window green
+  const xLabels = Array.from({length:NUM}, (_, i) => i * 10);
+  // null for empty buckets → Plotly leaves a gap instead of forcing y=0
+  const avgs   = Array.from({length:NUM}, (_, i) => counts[i] > 0 ? sums[i] / counts[i] : null);
   const colors = xLabels.map(x =>
     ICE.icEnabled && x >= ICE.icEnableAngle && x < ICE.icEnableAngle + ICE.icDuration
       ? '#00e090' : '#00c8e8'
   );
 
-  const calOk = ICE.calSlope !== null;
   Plotly.react('ice-bucket-plot', [{
-    x: xLabels, y: avgs, type:'bar',
-    marker:{color:colors}, name: calOk?'Avg Torque':'Avg Force'
+    x:xLabels, y:avgs, type:'bar',
+    marker:{ color:colors },
+    name: calOk ? 'Avg Torque (N·m)' : 'Avg Force (V)'
   }], {
-    ...ICE_PLY(''),
-    xaxis:{...PLY.layout().xaxis, title:{text:'Crank Angle (°)',font:{size:9,color:'#4a6070'}}, range:[-5,365], tickvals:[0,90,180,270,360]},
-    yaxis:{...PLY.layout().yaxis, title:{text:calOk?'Avg Torque (N·m)':'Avg Force (V)',font:{size:9,color:'#4a6070'}}},
-    bargap:0.05,
+    ...ICE_BASE,
+    autosize: true,
+    margin:{l:46,r:8,t:4,b:32},
+    xaxis:{ ...ICE_AXIS,
+      title:{ text:'Crank Angle (°)', font:{size:9,color:'#4a6070'} },
+      range:[-5, 365], dtick:30 },
+    yaxis:{ ...ICE_AXIS,
+      title:{ text: calOk ? 'Avg Torque (N·m)' : 'Avg Force (V)',
+              font:{size:9,color:'#4a6070'} },
+      autorange:  true,
+      rangemode: 'tozero' },    // y starts at 0, top auto-scales to real data
+    bargap:0.08,
   }, PLY.config);
 }
-
 
 
 /* ── Calibration table init ───────────────────────────────── */
@@ -1853,31 +2552,145 @@ function iceInitCalTable() {
 }
 
 /* ── Init all ICE components ──────────────────────────────── */
+const ICE_PLY_CFG = { displayModeBar:false, responsive:true };
+
+const EMPTY_AXIS = {
+  color:'#4a6070', gridcolor:'#1a2d3f', linecolor:'#1a2d3f',
+  tickfont:{ family:'JetBrains Mono', size:9 }
+};
+const EMPTY_BASE = {
+  paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
+  font:{ family:'JetBrains Mono' },
+  autosize: true,
+  showlegend:false,
+  annotations:[{
+    x:0.5, y:0.5, xref:'paper', yref:'paper',
+    text:'No data — start collection', showarrow:false,
+    font:{ family:'JetBrains Mono', size:11, color:'#2a4050' }
+  }]
+};
+
+function iceInitPlots() {
+  // Helper: init one plot — skips if the div doesn't exist in the DOM
+  function initEmpty(id, layout) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    Plotly.newPlot(id, [], { ...EMPTY_BASE, ...layout }, ICE_PLY_CFG);
+  }
+
+  const AX = EMPTY_AXIS;
+  const noData = { annotations:[{
+    x:0.5, y:0.5, xref:'paper', yref:'paper', showarrow:false,
+    text:'No data', font:{family:'JetBrains Mono',size:9,color:'#2a4050'}
+  }] };
+
+  // ── Main time-series + angle-series ─────────────────────────────────
+  initEmpty('ice-time-plot', {
+    margin:{l:46,r:46,t:6,b:32}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time (s)',        font:{size:9,color:'#4a6070'}}, range:[0,1] },
+    yaxis:{ ...AX, title:{text:'Force (V)',        font:{size:9,color:'#ffb300'}}, range:[0,1], color:'#ffb300' },
+    yaxis2:{ ...AX, overlaying:'y', side:'right',
+             title:{text:'Angle (°)', font:{size:9,color:'#00c8e8'}},
+             color:'#00c8e8', tickfont:{family:'JetBrains Mono',size:9,color:'#00c8e8'},
+             range:[0,360], fixedrange:true }
+  });
+  initEmpty('ice-angle-plot', {
+    margin:{l:46,r:8,t:6,b:32}, ...noData,
+    xaxis:{ ...AX, title:{text:'Crank Angle (°)', font:{size:9,color:'#4a6070'}}, range:[0,360], dtick:60 },
+    yaxis:{ ...AX, title:{text:'Force (V)',        font:{size:9,color:'#4a6070'}}, range:[0,1] },
+  });
+
+  // ── Row 1: time-series small plots ──────────────────────────────────
+  initEmpty('ice-plt-enc-angle', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time (s)',        font:{size:8,color:'#4a6070'}}, range:[0,1] },
+    yaxis:{ ...AX, title:{text:'Crank Angle (°)', font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+  initEmpty('ice-plt-force-time', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time (s)',       font:{size:8,color:'#4a6070'}}, range:[0,1] },
+    yaxis:{ ...AX, title:{text:'Force Trans. (V)',font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+  initEmpty('ice-plt-cam', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time (s)',      font:{size:8,color:'#4a6070'}}, range:[0,1] },
+    yaxis:{ ...AX, title:{text:'Cam State (V)', font:{size:8,color:'#4a6070'}}, range:[-0.2,2.2] },
+  });
+
+  // ── Row 2: bucket bar charts + pneumatic ─────────────────────────────
+  const BTICKS = [0,30,60,90,120,150,180,210,240,270,300,330,360];
+  const bucketAxis = { ...AX, title:{text:'Crank Angle (°)',font:{size:8,color:'#4a6070'}}, range:[0,360], tickvals:BTICKS };
+  initEmpty('ice-plt-vel-bucket', {
+    margin:{l:44,r:18,t:4,b:28}, bargap:0.08, ...noData,
+    xaxis:bucketAxis,
+    yaxis:{ ...AX, title:{text:'Avg Vel (°/s)',font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+  initEmpty('ice-plt-force-bucket', {
+    margin:{l:44,r:18,t:4,b:28}, bargap:0.08, ...noData,
+    xaxis:bucketAxis,
+    yaxis:{ ...AX, title:{text:'Avg Force (V)',font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+  initEmpty('ice-plt-pneumatic', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:bucketAxis,
+    yaxis:{ ...AX, title:{text:'Valve State',font:{size:8,color:'#4a6070'}}, range:[-0.2,1.4] },
+  });
+
+  // ── Row 3: index + SSD ───────────────────────────────────────────────
+  initEmpty('ice-plt-start-idx', {
+    margin:{l:44,r:18,t:4,b:28}, bargap:0.08, ...noData,
+    xaxis:bucketAxis,
+    yaxis:{ ...AX, title:{text:'Index #',font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+  initEmpty('ice-plt-ssd', {
+    margin:{l:44,r:18,t:4,b:28}, bargap:0.08, ...noData,
+    xaxis:bucketAxis,
+    yaxis:{ ...AX, title:{text:'SSD of Mean (V)',font:{size:8,color:'#4a6070'}}, autorange:true },
+  });
+
+  // ── Calibration encoder plots ────────────────────────────────────────
+  initEmpty('ice-cal-enc-plot', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time', font:{size:8,color:'#4a6070'}} },
+    yaxis:{ ...AX, title:{text:'Amplitude',font:{size:8,color:'#4a6070'}}, range:[0,400] },
+  });
+  initEmpty('ice-cal-tdc-plot', {
+    margin:{l:40,r:6,t:4,b:28}, ...noData,
+    xaxis:{ ...AX, title:{text:'Time', font:{size:8,color:'#4a6070'}} },
+    yaxis:{ ...AX, title:{text:'Amplitude',font:{size:8,color:'#4a6070'}}, range:[0,360] },
+  });
+
+  // ── Force resize after tab becomes visible ───────────────────────────
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      ICE_ALL_PLOTS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el._fullLayout) Plotly.relayout(id, { autosize:true });
+      });
+    });
+  });
+}
+
 function iceInit() {
   iceInitCalTable();
   iceInitGaugeTicks();
   iceRenderCalCurve();
   iceUpdateChannelDisplay();
-
-  // Empty initial plots
-  const emptyTrace = [{x:[], y:[], mode:'markers', type:'scatter'}];
-  const emptyLayout = {
-    paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)',
-    margin:{l:44,r:10,t:20,b:40},
-    xaxis:{color:'#4a6070',gridcolor:'#1a2d3f'},
-    yaxis:{color:'#4a6070',gridcolor:'#1a2d3f'},
-    showlegend:false
-  };
-  ['ice-time-plot','ice-angle-plot','ice-bucket-plot'].forEach(id => {
-    Plotly.newPlot(id, emptyTrace, {...emptyLayout, annotations:[{
-      x:0.5, y:0.5, xref:'paper', yref:'paper',
-      text:'No data — start collection', showarrow:false,
-      font:{family:'JetBrains Mono',size:11,color:'#2a4050'}
-    }]}, PLY.config);
-  });
+  iceInitPlots();
+  // Attach selection listeners after plots are created
+  requestAnimationFrame(() => requestAnimationFrame(iceAttachSelectionListeners));
 }
 
-iceInit();
+// iceInit() is called lazily on first visit to the ICE page (see nav-tab handler above)
+
+// Relay window resize to all ICE plots so they always fill their containers
+window.addEventListener('resize', () => {
+  if (!iceInitialized) return;
+  ICE_ALL_PLOTS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el._fullLayout) Plotly.relayout(id, { autosize:true });
+  });
+});
 </script>
 </body>
 </html>
